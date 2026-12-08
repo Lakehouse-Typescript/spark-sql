@@ -44,8 +44,12 @@ async function buildConsumer(consumer, source = fixture, conditions = []) {
       path.startsWith('node_modules/@noble/hashes/')
     ));
   } else {
+    const expectedRestModule = conditions.includes('workerd')
+      ? 'node_modules/iceberg-typescript/dist/worker/rest.js'
+      : 'node_modules/iceberg-typescript/dist/web/rest.js';
     assert.ok(
-      inputs.includes('node_modules/iceberg-typescript/dist/web/rest.js'),
+      inputs.includes(expectedRestModule),
+      `Expected ${expectedRestModule} in the bundle inputs.`,
     );
   }
   return result.outputFiles[0].text;
