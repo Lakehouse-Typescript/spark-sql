@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, posix, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { runReadmeExample } from './run-readme-example.mjs';
+
+const npm = process.env.npm_execpath;
+if (!npm) {
+  throw new Error('Run this check through npm run test:package');
+}
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const {
+  positionals: [candidate, ...extra],
+  values: { web, browsers },
+} = parseArgs({
+  options: {
+    web: { type: 'boolean' },
+    browsers: { type: 'string' },
+  },
+  allowPositionals: true,
+});
+assert(!extra.length && (candidate === undefined || candidate.endsWith('.tgz')),
+  'Usage: npm run test:package or test:runtime -- [spark-sql.tgz]');
+assert(!browsers || web, 'Browser selection requires the --web option');
+const consumer = await mkdtemp(join(tmpdir(), 'spark-sql-package-'));
+
+async function checkDocumentation(directory, paths) {
+  const links = /\]\(([^)\s]+)\)|^\[[^\]\n]+\]:\s*(\S+)/gmu;
+  for (const path of paths) {
+    if (!path.endsWith('.md')) {
+      continue;
+    }
+    const content = await readFile(join(directory, path), 'utf8');
+    for (const [, inline, reference] of content.matchAll(links)) {
+      const href = inline ?? reference;
+      const [target] = href.split('#');
+      if (!target || /^(?:[a-z][a-z0-9+.-]*:|\/)/iu.test(target)) {
+        continue;
+      }
+      const resolved = posix.join(posix.dirname(path), target);
+      assert.ok(paths.has(resolved), `${path} links to missing ${resolved}`);
+    }
+  }
+}
+
+try {
+  const packArgs = candidate
+    ? [npm, 'pack', '--dry-run', '--json', resolve(candidate)]
+    : [npm, 'pack', '--json', '--pack-destination', consumer];
+  const packed = execFileSync(process.execPath, packArgs, {
+    cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  const [archive] = JSON.parse(packed);
+  assert.equal(archive.name, 'spark-sql');
+  const paths = new Set(archive.files.map(({ path }) => path));
+  const required = [
+    'LICENSE', 'README.md', 'dist/index.js', 'dist/index.d.ts',
+    'docs/compatibility.md', 'docs/iceberg-workflows.md',
+    'docs/package-interop.md',
+    'docs/spark-connect.md',
+    'docs/spark-thrift.md',
+    'dist/spark-connect.js',
+    'dist/spark-thrift.js',
+    'dist/iceberg.js',
+  ];
+  for (const path of required) {
+    assert.ok(paths.has(path), `Missing ${path} from ${archive.filename}`);
+  }
+
+  await writeFile(join(consumer, 'package.json'), '{"private":true}\n');
+  await writeFile(join(consumer, 'query.mts'), `
+    import { SqlSession, memorySource } from 'spark-sql';
+    import type { QueryResult } from 'spark-sql';
+
+    const table = memorySource([{ name: 'id', type: 'integer' }], [[1], [2]]);
+    const db = new SqlSession({ access: 'restricted' });
+    db.register('events', table);
+    const result: QueryResult = await db.query('SELECT COUNT(*) FROM events');
+    if (result.rows[0]?.[0] !== 2n) {
+      throw new Error('Unexpected packed query result');
+    }
+  `);
+
+  const options = { cwd: consumer, stdio: 'inherit' };
+  const installArgs = [
+    npm, 'install', '--prefer-offline', '--ignore-scripts', '--engine-strict',
+    '--no-audit', '--no-fund', '--no-package-lock',
+    candidate ? resolve(candidate) : join(consumer, archive.filename),
+  ];
+  execFileSync(process.execPath, installArgs, options);
+  const modules = join(consumer, 'node_modules');
+  const entries = await readdir(modules);
+  const installed = entries.filter((name) => !name.startsWith('.'));
+  assert.ok(installed.includes('spark-sql'));
+  const directory = join(modules, 'spark-sql');
+  await checkDocumentation(directory, paths);
+  assert.equal(
+    await runReadmeExample(consumer, 'Embedded SQL'),
+    "[ [ 'purchase', 1n ], [ 'view', 1n ] ]",
+    'README quickstart output',
+  );
+  const manifestPath = join(directory, 'package.json');
+  const metadata = await readFile(manifestPath, 'utf8');
+  const manifest = JSON.parse(metadata);
+  assert.deepEqual(manifest.dependencies ?? {}, {
+    '@noble/hashes': '^2.4.0',
+    'ts-spark-connector': '^3.5.1',
+    'hive-driver': '^1.0.1',
+  });
+  for (const dependency of Object.keys(manifest.dependencies ?? {})) {
+    await readFile(join(modules, dependency, 'package.json'), 'utf8');
+  }
+  assert.deepEqual(manifest.optionalDependencies ?? {}, {});
+
+  const tsc = join(root, 'node_modules', 'typescript', 'bin', 'tsc');
+  const typeArgs = [
+    tsc, '--strict', '--module', 'NodeNext', '--target', 'ES2022',
+    'query.mts',
+  ];
+  execFileSync(process.execPath, typeArgs, options);
+  execFileSync(process.execPath, ['query.mjs'], options);
+  console.log(
+    `Verified ${archive.filename} and its guides with declared dependencies.`,
+  );
+  execFileSync(process.execPath, [
+    '--experimental-strip-types',
+    join(root, 'benchmarks', 'sql-workloads', 'smoke.ts'),
+    join(directory, 'dist', 'index.js'),
+  ], options);
+  if (web) {
+    const { testWebPackage } = await import('./test-package-web.mjs');
+    await testWebPackage(consumer, {
+      browsers: browsers?.split(',').map((name) => name.trim()),
+    });
+  }
+} finally {
+  await rm(consumer, { recursive: true, force: true });
+}

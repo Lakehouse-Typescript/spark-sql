@@ -1,0 +1,115 @@
+{
+  "name": "spark-sql",
+  "version": "0.1.0",
+  "description": "Spark SQL for TypeScript with embedded and remote clients.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Lakehouse-Typescript/spark-sql.git"
+  },
+  "homepage": "https://github.com/Lakehouse-Typescript/spark-sql#readme",
+  "bugs": {
+    "url": "https://github.com/Lakehouse-Typescript/spark-sql/issues"
+  },
+  "keywords": [
+    "spark",
+    "spark-sql",
+    "sql",
+    "sql-engine",
+    "query-engine",
+    "spark-connect",
+    "hive-server2",
+    "thrift",
+    "apache-iceberg",
+    "typescript",
+    "javascript",
+    "analytics",
+    "olap"
+  ],
+  "license": "Apache-2.0",
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "files": [
+    "dist",
+    "docs/*.md",
+    "benchmarks/commerce-workloads/README.md",
+    "benchmarks/browser/README.md",
+    "benchmarks/sql-workloads/README.md"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./connect": {
+      "types": "./dist/spark-connect.d.ts",
+      "default": "./dist/spark-connect.js"
+    },
+    "./thrift": {
+      "types": "./dist/spark-thrift.d.ts",
+      "default": "./dist/spark-thrift.js"
+    },
+    "./iceberg": {
+      "types": "./dist/iceberg.d.ts",
+      "default": "./dist/iceberg.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "lint": "npm run lint:code && npm run lint:lines && npm run lint:names",
+    "lint:code": "oxlint .",
+    "lint:lines": "node scripts/check-line-length.mjs",
+    "lint:names": "node scripts/check-names.mjs",
+    "lint:types": "node scripts/check-types.mjs",
+    "prepack": "npm run build",
+    "docs:api": "node scripts/build-api-docs.mjs",
+    "test": "node --experimental-strip-types --test \"test/unit/*/*.test.ts\"",
+    "test:package": "node scripts/test-package.mjs",
+    "test:runtime": "node scripts/test-package.mjs --web",
+    "workflows": "node --experimental-strip-types test/workflows/suite.test.ts",
+    "test:interop": "node scripts/test-interop.mjs",
+    "test:interop:reference": "node scripts/test-reference-interop.mjs",
+    "tpch:prepare": "node benchmarks/tpch/prepare.ts",
+    "tpch:register": "node benchmarks/common/register-iceberg.ts",
+    "tpch:run": "node benchmarks/tpch/run.ts",
+    "tpcds:prepare": "node benchmarks/tpcds/prepare.ts",
+    "tpcds:register": "node benchmarks/common/register-iceberg.ts --tpcds",
+    "tpcds:run": "node benchmarks/tpcds/run.ts",
+    "commerce:prepare": "python3 benchmarks/commerce-workloads/prepare.py",
+    "commerce:register": "node benchmarks/commerce-workloads/register.ts",
+    "commerce:bundle": "python3 benchmarks/commerce-workloads/bundle.py",
+    "commerce:run": "node benchmarks/sql-workloads/run.ts",
+    "commerce:compare": "node benchmarks/commerce-workloads/compare.mjs"
+  },
+  "peerDependencies": {
+    "iceberg-typescript": "^0.4.0 || ^0.5.0 || ^0.6.0"
+  },
+  "peerDependenciesMeta": {
+    "iceberg-typescript": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "esbuild": "0.28.2",
+    "oxlint": "1.95.0",
+    "playwright-core": "1.65.1",
+    "typedoc": "0.28.20",
+    "typescript": "5.9.3",
+    "workerd": "1.20260730.1"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "hive-driver": "^1.0.1",
+    "ts-spark-connector": "^3.5.1"
+  },
+  "overrides": {
+    "typedoc": {
+      "minimatch": "11.0.10"
+    }
+  }
+}
