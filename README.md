@@ -1,0 +1,164 @@
+# spark-sql
+
+[![npm version][npm-version]][npm-package]
+[![weekly downloads][npm-weekly]][npm-package]
+[![license][npm-license]][license]
+[![TypeScript types][npm-types]][npm-package]
+
+Run Spark-compatible SQL in TypeScript and JavaScript. Use the embedded engine
+for local queries, connect to Apache Spark with Spark Connect or Spark Thrift
+Server, and add Iceberg table support with the optional adapter.
+
+Requires Node.js 22.15.0 or later.
+
+## Embedded SQL
+
+Install the package with npm:
+
+```sh
+npm install spark-sql
+```
+
+Create a session over in-memory data and run a query:
+
+```js
+import { SqlSession, memorySource } from 'spark-sql';
+
+const session = new SqlSession().register(
+  'events',
+  memorySource(
+    [
+      { name: 'id', type: 'integer' },
+      { name: 'category', type: 'string' },
+    ],
+    [
+      [1, 'view'],
+      [2, 'purchase'],
+      [3, 'view'],
+    ],
+  ),
+);
+
+const result = await session.query(`
+  SELECT category, count(*) AS total
+  FROM events
+  WHERE id >= $1
+  GROUP BY category
+  ORDER BY category
+`, { parameters: [2] });
+
+console.log(result.rows);
+```
+
+The output contains exact `bigint` counts:
+
+```text
+[ [ 'purchase', 1n ], [ 'view', 1n ] ]
+```
+
+## Connect to Apache Spark
+
+Spark Connect offers remote access to a Spark session. Start a Spark Connect
+server and make sure the `events` table is available in Spark SQL, then use the
+client entry point:
+
+```js
+import { SparkSession } from 'spark-sql/connect';
+
+const spark = SparkSession.builder()
+  .config('spark.connect.url', 'sc://localhost:15002')
+  .getOrCreate();
+
+try {
+  const rows = await spark.sql(
+    'SELECT category, count(*) AS total FROM events GROUP BY category',
+  ).collect();
+  console.log(rows);
+} finally {
+  await spark.stop();
+}
+```
+
+See the [Spark Connect guide](./docs/spark-connect.md) for connection strings,
+results, and server setup.
+
+## Connect through Spark Thrift Server
+
+Spark Thrift Server provides a SQL connection through HiveServer2. The example
+expects the `events` table to be available in Spark SQL.
+
+```js
+import { connectSparkThrift } from 'spark-sql/thrift';
+
+const connection = await connectSparkThrift({
+  host: 'localhost',
+  port: 10000,
+});
+
+try {
+  const result = await connection.query(
+    'SELECT category, count(*) AS total FROM events GROUP BY category',
+  );
+  console.log(result.schema, result.batches);
+} finally {
+  await connection.close();
+}
+```
+
+See the [Spark Thrift guide](./docs/spark-thrift.md) for transport and
+credentials.
+
+## Connect an Iceberg table
+
+Install `iceberg-typescript`, then import the optional Iceberg adapter:
+
+```sh
+npm install iceberg-typescript spark-sql
+```
+
+```js
+import { LocalTable } from 'iceberg-typescript/table';
+import { icebergSource } from 'spark-sql/iceberg';
+import { SqlSession } from 'spark-sql';
+
+const table = await LocalTable.open(
+  process.argv[2] ?? '/warehouse/orders',
+);
+const session = new SqlSession().register('orders', icebergSource(table));
+console.log((await session.query('SELECT COUNT(*) FROM orders')).rows);
+```
+
+See [Iceberg workflows](./docs/iceberg-workflows.md) for catalog access,
+snapshots, and writes.
+
+## SQL compatibility
+
+The embedded engine follows Spark SQL behavior for its documented syntax and
+functions. See [Compatibility](./docs/compatibility.md) for supported SQL,
+runtime requirements, and reference results.
+
+## Development
+
+Run `npm ci`, then `npm run build`. Use `npm run lint` for source checks
+and `npm test` for the unit suite. The
+[benchmark guide](./docs/benchmarks.md) shows how to compare SQL workloads with
+Apache Spark.
+
+- `src/parser/` parses SQL statements and expressions.
+- `src/query/` plans and executes filters, joins, aggregates, windows, and
+  subqueries.
+- `src/session/` manages registered tables and query sessions.
+- `src/spark-connect.ts` and `src/spark-thrift.ts` provide remote clients.
+- `src/iceberg/` contains the optional Iceberg table and catalog adapters.
+- `test/` contains unit, package, workflow, and interoperability checks.
+
+## License
+
+[Apache License 2.0](./LICENSE)
+
+[npm-version]: https://img.shields.io/npm/v/spark-sql
+[npm-weekly]: https://img.shields.io/npm/dw/spark-sql
+[npm-license]: https://img.shields.io/npm/l/spark-sql
+[npm-types]: https://img.shields.io/npm/types/spark-sql
+[npm-package]: https://www.npmjs.com/package/spark-sql
+[license]: ./LICENSE
