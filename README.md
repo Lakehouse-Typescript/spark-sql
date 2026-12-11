@@ -56,6 +56,48 @@ The output contains exact `bigint` counts:
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
 
+## Substrait plans
+
+Execute a Substrait plan against tables registered in the session:
+
+```js
+import { SqlSession, memorySource } from 'spark-sql';
+
+const session = new SqlSession().register(
+  'events',
+  memorySource(
+    [{ name: 'id', type: 'integer' }],
+    [[1], [2]],
+  ),
+);
+
+const plan = {
+  relations: [{
+    kind: 'root',
+    input: {
+      kind: 'project',
+      input: {
+        kind: 'read',
+        tableNames: ['events'],
+        schema: { fields: [{ name: 'id' }] },
+      },
+      expressions: [{ kind: 'field', index: 0 }],
+    },
+    names: ['id', 'id_copy'],
+  }],
+};
+
+const result = await session.querySubstrait(plan);
+console.log(result.rows); // [ [ 1, 1 ], [ 2, 2 ] ]
+```
+
+The method accepts a structural plan object or a decoded Substrait plan.
+Supported relations, functions, and signature behavior are listed in the
+[Substrait guide](./docs/substrait.md).
+
+Query result limits and cancellation options work through the same session API
+as SQL queries.
+
 ## Connect to Apache Spark
 
 Spark Connect offers remote access to a Spark session. Start a Spark Connect
