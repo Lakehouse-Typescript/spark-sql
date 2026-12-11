@@ -1,5 +1,6 @@
 export { SqlSession } from './session/session.ts';
 export { SqlSession as EmbeddedSparkSession } from './session/session.ts';
+export type { SubstraitPlanLike } from './substrait/plan-to-sql.ts';
 export type {
   DdlResult,
   ExecuteResult,

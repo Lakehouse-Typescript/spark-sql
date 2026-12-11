@@ -1,25 +1,19 @@
 import { invalidArgument, SqlError } from '../shared/errors.ts';
 import { parseSql } from '../parser/parse.ts';
 import type {
-  Statement,
-  AlterTableStatement,
-  CallStatement,
+  Statement, AlterTableStatement, CallStatement,
 } from '../parser/ast.ts';
 import type { PlanStep, Relation } from '../query-plan/plan.ts';
 import type {
   IcebergColumn, RuntimeTableProvider, TableProvider,
 } from '../table-source/source.ts';
 import { isQuery } from '../query/subquery/subquery.ts';
-import type {
-  SqlCatalog, SqlOperationOptions,
-} from '../iceberg/catalog/catalog.ts';
-import {
-  registeredTableKey, resolvedTable, tableName,
-} from './table-references.ts';
-import {
-  hasDuplicateIdentifiers,
-  identifierKey,
-} from '../parser/identifiers.ts';
+import type { SqlCatalog, SqlOperationOptions } from
+  '../iceberg/catalog/catalog.ts';
+import { registeredTableKey, resolvedTable, tableName }
+  from './table-references.ts';
+import { hasDuplicateIdentifiers, identifierKey }
+  from '../parser/identifiers.ts';
 import { resolveProcedure } from '../iceberg/write/table-command.ts';
 import { analyzePlan, analyzeRelation } from '../runtime/profile.ts';
 import type { AnalyzedPlanStep } from '../runtime/profile.ts';
@@ -42,12 +36,15 @@ import type {
   ResolvedSqlLimits, SqlSessionOptions,
 } from '../runtime/limits.ts';
 import { executionSignal, workingMemory } from '../runtime/working-memory.ts';
-import {
-  checkResultRows, effectiveResultRowsLimit,
-} from '../runtime/query-limits.ts';
+import { checkResultRows, effectiveResultRowsLimit }
+  from '../runtime/query-limits.ts';
 import {
   disposeLinkedAbortSignal,
 } from '../shared/linked-abort-signal.ts';
+import {
+  substraitPlanToSql,
+  type SubstraitPlanLike,
+} from '../substrait/plan-to-sql.ts';
 
 export interface ReadOptions extends SqlOperationOptions {
   readonly parameters?: SqlRow;
@@ -362,6 +359,14 @@ export class SqlSession {
     } finally {
       disposeLinkedAbortSignal(signal);
     }
+  }
+
+  /** Run a supported Substrait logical plan through this session. */
+  async querySubstrait(
+    plan: SubstraitPlanLike,
+    options?: QueryExecutionOptions,
+  ) {
+    return this.query(substraitPlanToSql(plan), options);
   }
 
   async execute(
