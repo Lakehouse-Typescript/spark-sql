@@ -1,6 +1,6 @@
 {
   "name": "spark-sql",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Spark SQL for TypeScript with embedded and remote clients.",
   "repository": {
     "type": "git",
@@ -84,14 +84,6 @@
     "commerce:bundle": "python3 benchmarks/commerce-workloads/bundle.py",
     "commerce:run": "node benchmarks/sql-workloads/run.ts",
     "commerce:compare": "node benchmarks/commerce-workloads/compare.mjs"
-  },
-  "peerDependencies": {
-    "iceberg-typescript": "^0.4.0 || ^0.5.0 || ^0.6.0"
-  },
-  "peerDependenciesMeta": {
-    "iceberg-typescript": {
-      "optional": true
-    }
   },
   "devDependencies": {
     "@types/node": "24.10.1",
