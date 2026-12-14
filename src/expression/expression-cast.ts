@@ -28,6 +28,7 @@ import {
 } from '../values/values.ts';
 import {
   nanosPerDay, timestamp, timestampDay, timestampText,
+  truncateTimestamp,
 } from '../values/timestamp.ts';
 import {
   calendarInterval,
@@ -385,7 +386,7 @@ function castTimestamp(
     : timestamp(input, zoned);
   const precision = timestampPrecision(modifiers);
   if (precision === undefined) {
-    return result;
+    return truncateTimestamp(result, microsecondPrecision);
   }
   const step = 10n ** BigInt(maximumTimestampPrecision - precision);
   const units = result.epochNanoseconds;

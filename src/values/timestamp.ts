@@ -138,16 +138,33 @@ export function timestampText(
     input += 'T00:00:00';
   }
   const explicitZone = /(?:Z|[+-]\d{2}:\d{2}(?::\d{2})?)$/i;
-  if (explicitZone.test(input)) {
-    const zoned = timestamp(input, true);
-    return withTimeZone
-      ? zoned
-      : timestamp(zoned.epochNanoseconds, false);
+  if (!withTimeZone && explicitZone.test(input)) {
+    input = input.replace(explicitZone, '');
   }
-  if (withTimeZone) {
+  if (withTimeZone && !explicitZone.test(input)) {
     input += 'Z';
   }
-  return timestamp(input, withTimeZone);
+  return timestamp(input, explicitZone.test(input));
+}
+
+export function truncateTimestamp(
+  value: SqlTimestamp,
+  precision: number,
+): SqlTimestamp {
+  if (
+    !Number.isInteger(precision) ||
+    precision < 0 ||
+    precision > maximumTimestampPrecision
+  ) {
+    throw invalidArgument(
+      `Timestamp precision must be between 0 and ${maximumTimestampPrecision}`,
+    );
+  }
+  const step = 10n ** BigInt(maximumTimestampPrecision - precision);
+  const epochNanoseconds = floorDivide(value.epochNanoseconds, step) * step;
+  return epochNanoseconds === value.epochNanoseconds
+    ? value
+    : { ...value, epochNanoseconds };
 }
 
 function prefixedZoneOffset(zone: string): string | undefined {

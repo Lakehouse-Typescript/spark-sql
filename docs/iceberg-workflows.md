@@ -91,9 +91,31 @@ more columns when you register the table. See the
 [Iceberg column types](api.md#iceberg-column-types) guide for the SQL type of
 each Iceberg type.
 
+Iceberg `long` maps to SQL `BIGINT` and JavaScript `bigint`, preserving signed
+64-bit values across scans and writes. Pass full-range values as `bigint`.
+Out-of-range casts identify `BIGINT`, and Iceberg writes identify `long`, with
+the `NUMERIC_OUT_OF_RANGE` error code.
+
 During an insert, the writer checks the target columns and rounds each decimal
 to the scale in the Iceberg schema. Add an explicit `CAST` when the query
 should round the value before the write.
+
+## Refresh a registered table
+
+A provider registered with `session.register()` uses the table handle supplied
+when it was created. After another writer publishes a snapshot, refresh the
+handle and register a new provider in a new SQL session:
+
+```ts
+const currentOrders = await orders.refresh();
+const currentSession = new SqlSession().register(
+  "orders",
+  icebergSource(currentOrders),
+);
+const result = await currentSession.query("SELECT COUNT(*) FROM orders");
+```
+
+The new session uses the refreshed schema and snapshot metadata for its scans.
 
 ## Analytics
 

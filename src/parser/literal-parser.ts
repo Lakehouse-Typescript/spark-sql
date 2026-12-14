@@ -392,11 +392,12 @@ export abstract class LiteralParser extends ExpressionParser {
       return name;
     }
     const withZone = this.take('with');
-    if (withZone || this.take('without')) {
+    const withoutZone = !withZone && this.take('without');
+    if (withZone || withoutZone) {
       this.expect('time');
       this.expect('zone');
     }
-    return withZone ? 'timestamptz' : name;
+    return withZone || !withoutZone ? 'timestamptz' : 'timestamp';
   }
 
   protected abstract orderBy(): OrderBy;

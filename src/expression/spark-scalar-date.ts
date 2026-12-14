@@ -13,6 +13,7 @@ import {
   timestampDay,
   timestampParts,
   timestampText,
+  truncateTimestamp,
 } from '../values/timestamp.ts';
 import type { SqlTimestamp } from '../values/timestamp.ts';
 import { makeCalendarInterval } from '../values/interval.ts';
@@ -20,6 +21,7 @@ import {
   maximumDecimalPrecision,
   signed32Bits,
   signed64Bits,
+  microsecondPrecision,
   microsecondsPerHour,
   microsecondsPerMinute,
 } from '../values/constants.ts';
@@ -117,7 +119,7 @@ function datePartCall(
         }
         if (typeof input === 'string') {
           return timestampParts(
-            timestampText(input, args[0] === 'timestamptz'),
+            timestampText(input, args[0] !== 'timestamp'),
           ).hour;
         }
         return 0;
@@ -147,7 +149,10 @@ function dateFormatCall(args: readonly SqlType[]): ScalarCall {
     if (isTimestamp(input)) {
       timestampInput = input;
     } else if (inputText && /[T ]\d{1,2}:\d{1,2}/.test(inputText)) {
-      timestampInput = timestampText(inputText, args[0] === 'timestamptz');
+      timestampInput = truncateTimestamp(
+        timestampText(inputText, args[0] !== 'timestamp'),
+        microsecondPrecision,
+      );
     }
     return formatSparkDateTime(
       timestampInput ?? dateValue(input),
@@ -277,7 +282,7 @@ function monthsBetweenCall(args: readonly SqlType[]): ScalarCall {
             ? value
             : timestampText(
               value,
-              args[0] === 'timestamptz' || args[1] === 'timestamptz',
+              args[0] !== 'timestamp' || args[1] !== 'timestamp',
             ),
         );
         return parts.hour * 3_600 +

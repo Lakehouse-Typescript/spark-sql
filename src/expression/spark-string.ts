@@ -14,6 +14,47 @@ import { sparkIntegerTypes } from './spark-scalar-types.ts';
 import { sliceCodePoints } from './string-code-points.ts';
 
 const textOrList = new Set<SqlType>([...sparkTextTypes, 'list']);
+const titlecaseLetters = new Map<string, string>([
+  ['ǆ', 'ǅ'],
+  ['ǉ', 'ǈ'],
+  ['ǌ', 'ǋ'],
+  ['ǳ', 'ǲ'],
+  ['ᾀ', 'ᾈ'],
+  ['ᾁ', 'ᾉ'],
+  ['ᾂ', 'ᾊ'],
+  ['ᾃ', 'ᾋ'],
+  ['ᾄ', 'ᾌ'],
+  ['ᾅ', 'ᾍ'],
+  ['ᾆ', 'ᾎ'],
+  ['ᾇ', 'ᾏ'],
+  ['ᾐ', 'ᾘ'],
+  ['ᾑ', 'ᾙ'],
+  ['ᾒ', 'ᾚ'],
+  ['ᾓ', 'ᾛ'],
+  ['ᾔ', 'ᾜ'],
+  ['ᾕ', 'ᾝ'],
+  ['ᾖ', 'ᾞ'],
+  ['ᾗ', 'ᾟ'],
+  ['ᾠ', 'ᾨ'],
+  ['ᾡ', 'ᾩ'],
+  ['ᾢ', 'ᾪ'],
+  ['ᾣ', 'ᾫ'],
+  ['ᾤ', 'ᾬ'],
+  ['ᾥ', 'ᾭ'],
+  ['ᾦ', 'ᾮ'],
+  ['ᾧ', 'ᾯ'],
+  ['ᾳ', 'ᾼ'],
+  ['ῃ', 'ῌ'],
+  ['ῳ', 'ῼ'],
+]);
+
+function titlecaseLetter(letter: string): string {
+  const titlecase = titlecaseLetters.get(letter);
+  if (titlecase) {return titlecase;}
+  const uppercase = letter.toUpperCase();
+  return [...uppercase].length === 1 ? uppercase : letter;
+}
+
 const textMatches = {
   startswith: String.prototype.startsWith,
   endswith: String.prototype.endsWith,
@@ -344,7 +385,7 @@ function stringCharacterCall(
         const result = input.replace(
           /(^|\s)(\p{L})/gu,
           (_match, space: string, letter: string) =>
-            space + letter.toUpperCase(),
+            space + titlecaseLetter(letter),
         );
         checkStringLength(result.length, maximum, name);
         return result;

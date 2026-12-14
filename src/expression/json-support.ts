@@ -509,10 +509,19 @@ export function getJsonObject(
   path: readonly JsonObjectPathSegment[],
 ): string | null {
   try {
-    const json = parseJsonDocument(value);
+    const json = parseJsonDocument(value, true);
     if (path.includes(jsonPathArrayWildcard)) {
-      const matches = getJsonPathMatches(json, path);
-      return matches.length === 0 ? null : stringifyJsonDocument(matches);
+      const matches = getJsonPathMatches(json, path).filter(
+        (match) => match !== null,
+      );
+      if (matches.length === 0) {return null;}
+      if (matches.length === 1) {
+        const match = requireValue(matches[0], 'Missing JSON path match');
+        return typeof match === 'string'
+          ? match
+          : stringifyJsonDocument(match);
+      }
+      return stringifyJsonDocument(matches);
     }
     const variantPath = path.filter(
       (segment): segment is VariantPathSegment =>
