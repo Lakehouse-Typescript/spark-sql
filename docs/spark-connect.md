@@ -33,6 +33,22 @@ The Connect entry point also exposes the Spark client’s DataFrame API. SQL
 queries return DataFrames, so actions such as `collect()` execute the query and
 return its rows.
 
+For timestamp values with microsecond or nanosecond precision, stream the Arrow
+batches through `readSparkRows`.
+
+```ts
+import { readSparkRows } from 'spark-sql/connect';
+
+const frame = spark.sql('SELECT occurred_at FROM events');
+for await (const row of readSparkRows(frame.toArrowBatches())) {
+  console.log(row);
+}
+```
+
+The helper returns timestamp strings in UTC with the precision of the Arrow
+column, including timestamps nested in arrays, structs, and maps. Other values
+follow the connector's row representations.
+
 The entry point re-exports `ts-spark-connector`. See the
 [connector documentation](https://www.npmjs.com/package/ts-spark-connector)
 for its verified Spark server versions, authentication, and TLS options.

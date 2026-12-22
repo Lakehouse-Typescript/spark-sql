@@ -178,6 +178,53 @@ These parts of a query share that budget:
 The budget also applies to `stream()`, `explainAnalyze()`, and tracked reads
 inside SQL writes.
 
+Set `maxAggregateSpillBytes` to use disk-backed grouping on Node.js. The value
+limits each grouping operator's temporary SQLite database in bytes. The minimum
+is 8192 bytes. Grouped rows are stored in the operating system's temporary
+directory and removed when the stream closes, the query completes, or it
+fails. This option requires Node.js with the built-in SQLite module.
+Use a protected temporary directory for sensitive rows. After a process crash,
+the system's temporary-file cleanup policy can remove remaining files.
+
+```ts
+const sql = new SqlSession({
+  limits: {
+    maxWorkingMemoryBytes: 64 * 1024 * 1024,
+    maxAggregateSpillBytes: 1024 * 1024 * 1024,
+  },
+});
+const query = 'SELECT tenant_id, COUNT(*) FROM orders GROUP BY tenant_id';
+const { rows } = await sql.stream(query);
+for await (const row of rows) {
+  console.log(row);
+}
+```
+
+The working-memory budget continues to cover the SQLite cache, individual
+rows, and each group's aggregate state. Sorting, result collection, and
+distinct values within a group use their usual budgets. Use `stream()` to
+consume large result sets incrementally.
+
+Set `maxJoinSpillBytes` to store the build side of hash joins in a temporary
+SQLite database on Node.js. The limit applies to each join and includes its
+index and outer-join match tracking. The working-memory budget covers the
+SQLite cache and individual rows. Temporary files are removed when the stream
+closes, the query completes, or it fails. The same temporary-directory
+guidance applies to joins.
+
+Full sessions on Node.js also move a hash join to SQLite when the default
+working-memory budget is reached. Each join has a 2 GiB temporary-storage
+limit by default. Set `maxJoinSpillBytes` to choose the limit and use disk
+storage from the start of the join.
+
+Full sessions on Node.js also spill full `ORDER BY` sorts to temporary
+SQLite storage when the working-memory budget is reached. Each sort has a
+2 GiB disk limit by default. Set `maxSortSpillBytes` alongside an explicit
+`maxWorkingMemoryBytes` to choose the disk limit. The minimum is 8192 bytes.
+Bounded top-N sorts retain only their best rows in memory. Use `stream()` to
+read large sorted results without collecting them. Temporary files are removed
+when the stream closes or the query finishes or fails.
+
 If a statement needs more memory than the budget, it raises `SqlLimitError`
 with the name of the responsible `operator` (a step in the query plan). When
 the limit is set, `EXPLAIN ANALYZE` shows `peak_working_memory_bytes` on the
@@ -260,6 +307,7 @@ values that fit the data and queries your application serves.
 | `maxScannedRows` | 1,000,000 provider-delivered rows |
 | `maxResultRows` | 10,000 output rows |
 | `maxWorkingMemoryBytes` | 64 MiB of estimated working memory |
+| `maxSortSpillBytes` | No automatic sort spill |
 | `maxStringLength` | 1,000,000 UTF-16 code units per SQL string result |
 | `maxSequenceLength` | 10,000 elements per `SEQUENCE` result |
 | `maxRecursionLevel` | 100 levels per recursive binding |

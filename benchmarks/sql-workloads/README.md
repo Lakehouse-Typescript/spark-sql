@@ -151,3 +151,31 @@ The comparison requires Spark SQL
 to have both a lower median time and lower peak memory for every query. Use
 `--reverse` and a second output directory to run the engines in the opposite
 order.
+
+## Check disk-backed grouping
+
+This generated workload checks every group and its aggregate values while
+streaming the results. It reports elapsed time and peak process RSS.
+
+```sh
+node --experimental-strip-types --max-old-space-size=256 \
+  benchmarks/sql-workloads/aggregate-spill.ts 800000
+```
+
+The argument sets the number of groups. Each group receives two rows. The
+workload uses a 64 MiB estimated working-memory budget and a 2 GiB temporary
+database limit.
+
+
+## Check disk-backed joins
+
+This workload joins two generated inputs and checks every returned key and
+value. It reports elapsed time and peak process RSS.
+
+```sh
+node --experimental-strip-types --max-old-space-size=256 \
+  benchmarks/sql-workloads/join-spill.ts 800000
+```
+
+The argument sets the number of distinct keys on each side. The workload uses
+a 64 MiB estimated working-memory budget and a 2 GiB temporary database limit.

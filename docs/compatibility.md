@@ -121,9 +121,12 @@ conflict and preserves the table history. See
   Spark rounding an intermediate average to six decimal places before it
   calculates the three revenue shares.
 
-[spark-check]: benchmarks.md#check-spark-ansi-results
-[tpch-check]: benchmarks.md#run-tpc-h-at-scale-factor-1
-[tpcds-check]: benchmarks.md#run-the-tpc-ds-sf1-release-suite
+[spark-check]:
+  https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
+[tpch-check]:
+  https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
+[tpcds-check]:
+  https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
 
 ## SQL behavior
 
@@ -155,8 +158,9 @@ and Iceberg table behavior.
 - **Analytics**
   Queries support parameters, joins with `ON` or `USING`, `NATURAL JOIN`,
   common table expressions (CTEs), subqueries, aggregates, windows, set
-  operations, nested columns, and `UNNEST`. With a named join, `SELECT *` puts
-  shared keys first. Use a table name to select that table's copy of a key.
+  operations, nested columns, `UNNEST`, Spark `LATERAL VIEW`, and `PIVOT`.
+  With a named join, `SELECT *` puts shared keys first. Use a table name to
+  select that table's copy of a key.
   Ranking windows need `ORDER BY` and follow Spark's frame rules. The embedded
   engine also supports `FILTER (WHERE …)` on aggregate windows.
 - **Set operations**
@@ -175,7 +179,8 @@ and Iceberg table behavior.
 - **Scalar functions**
   Supported types use Spark behavior for `LOWER`, `UPPER`, `LENGTH`, `TRIM`,
   `CONCAT`, `ABS`, `ROUND`, `FLOOR`, `CEIL`, `POWER`, `IF`, `NVL`, `REPLACE`,
-  `SPLIT`, and regex functions. Regex matching uses a bounded, linear-time
+  `SPLIT`, `SQRT`, `LN`, `EXP`, and regex functions. Regex matching uses a
+  bounded, linear-time
   engine for a subset of Spark's syntax. Supported escapes include
   `\s` (including vertical tab), `\h`, `\v`, and `\R`. The `\Z` soft-end
   anchor is also supported.
@@ -185,8 +190,24 @@ and Iceberg table behavior.
   `REVERSE`. `CONCAT_WS` accepts values and lists. It skips null values after
   the separator. `REVERSE` also accepts lists.
 
-  Collection functions include `ARRAY_LENGTH(array, 1)` and `CARDINALITY` for
-  arrays and maps.
+  Collection functions include `ARRAY_LENGTH(array, 1)`, `CARDINALITY`,
+  `ARRAY_DISTINCT`, `ARRAY_UNION`, `ARRAY_INTERSECT`, `ARRAY_EXCEPT`,
+  `ARRAY_SORT`, `SLICE`, `FLATTEN`, `ELEMENT_AT`, and `MAP_ENTRIES`.
+  Use `TRANSFORM`, `FILTER`, `EXISTS`, `FORALL`, `AGGREGATE`, and
+  `ZIP_WITH` with lambdas for array processing. Map lambdas include
+  `MAP_FILTER`, `TRANSFORM_KEYS`, `TRANSFORM_VALUES`, and `MAP_ZIP_WITH`.
+  For example, `TRANSFORM(array(1, 2), x -> x + 1)` returns `[2, 3]`.
+
+  `LATERAL VIEW` expands arrays and maps with `EXPLODE`, `POSEXPLODE`,
+  or `INLINE`. Add `OUTER` to retain rows for empty or null collections.
+  `PIVOT` accepts one or more keys, explicit values, and aggregate expressions.
+
+  `TO_TIMESTAMP` accepts ISO input or date and time patterns using
+  `y`, `M`, `d`, `D`, `H`, `m`, `s` and `S`. `M` also accepts English
+  month names
+  with `MMM` or `MMMM`, and `X`, `x` and `Z` accept UTC offsets.
+  `TINYINT` and `SMALLINT` casts
+  check signed 8-bit and 16-bit ranges and use the engine's integer value type.
 
   Date functions include `DATE_ADD`, `DATEDIFF`, `DATE_TRUNC`, and
   `CURRENT_DATE`. `CURRENT_DATE` and `CURRENT_TIMESTAMP` each support bare and
@@ -332,7 +353,8 @@ Use the REST catalog adapter with browser- or Workers-compatible
 examples on Node.js. The [Chromium Iceberg workloads][web-bench] read snapshots
 and metadata, and append rows through the REST client.
 
-[web-bench]: ../benchmarks/browser/README.md
+[web-bench]:
+  https://github.com/Lakehouse-Typescript/spark-sql/tree/main/benchmarks
 
 See [package verification](package-interop.md#verify-browser-and-workers-builds)
 for the runtime checks.

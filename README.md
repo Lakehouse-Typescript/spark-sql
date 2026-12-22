@@ -9,6 +9,10 @@ Run Spark-compatible SQL in TypeScript and JavaScript. Use the embedded engine
 for local queries, connect to Apache Spark with Spark Connect or Spark Thrift
 Server, and add Iceberg table support with the optional adapter.
 
+[Quick start](#embedded-sql) · [API guide](docs/api.md) ·
+[Development](#development) · [License](#license)
+
+
 Requires Node.js 22.15.0 or later.
 
 ## Embedded SQL
@@ -183,7 +187,7 @@ runtime requirements, and reference results.
 
 Run `npm ci`, then `npm run build`. Use `npm run lint` for source checks
 and `npm test` for the unit suite. The
-[benchmark guide](./docs/benchmarks.md) shows how to compare SQL workloads with
+[benchmark guide][benchmark-guide] shows how to compare SQL workloads with
 Apache Spark.
 
 - `src/parser/` parses SQL statements and expressions.
@@ -204,3 +208,5 @@ Apache Spark.
 [npm-types]: https://img.shields.io/npm/types/spark-sql
 [npm-package]: https://www.npmjs.com/package/spark-sql
 [license]: ./LICENSE
+[benchmark-guide]:
+  https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
