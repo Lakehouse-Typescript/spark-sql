@@ -108,6 +108,7 @@ try {
   const manifest = JSON.parse(metadata);
   assert.deepEqual(manifest.dependencies ?? {}, {
     '@noble/hashes': '^2.4.0',
+    'apache-arrow': '^21.2.0',
     'ts-spark-connector': '^3.5.1',
     'hive-driver': '^1.0.1',
   });
