@@ -4,8 +4,10 @@ Use Node.js 22.15.0 or later. Run these commands from a local copy of the
 repository. `npm run test:package` builds the package file and installs it in
 an empty project. The check verifies the license, documentation links,
 TypeScript types, and README quickstart. It also runs 20 SQL queries and
-compares the results with saved results from DuckDB 1.4.4. The full benchmark suite uses DuckDB 2.0. Its guide lives in the
-[repository documentation](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md). The package includes the other Markdown guides in `docs/`.
+compares the results with saved results from DuckDB 1.4.4. The full benchmark
+suite uses DuckDB 2.0. See `docs/benchmarks.md` in the
+[Spark SQL repository](https://github.com/Lakehouse-Typescript/spark-sql).
+The package includes the other Markdown guides in `docs/`.
 
 ```sh
 npm ci
