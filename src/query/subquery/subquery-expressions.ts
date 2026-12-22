@@ -18,6 +18,8 @@ import type {
 import type { Correlation, Subquery } from './subquery-types.ts';
 import { comparisonCoercion } from '../../values/values.ts';
 import type { SqlRow } from '../../values/values.ts';
+import { lambdaBindings } from '../../parser/expression-children.ts';
+import type { LambdaBinding } from '../../parser/expression-children.ts';
 
 export function isQuery(
   expression:
@@ -57,28 +59,31 @@ export function referencedColumns(
   statement: SelectFromStatement,
 ): ExprRef[] {
   const result: ExprRef[] = [];
-  function visit(expression: Expr): void {
+  function visit(
+    expression: Expr,
+    bindings: ReadonlyMap<ExprRef, LambdaBinding> = lambdaBindings(expression),
+  ): void {
     if (expression.type === 'ref') {
-      result.push(expression);
+      if (!bindings.has(expression)) {result.push(expression);}
     } else if (expression.type === 'select') {
-      selectExpressions(expression, true).forEach(visit);
+      selectExpressions(expression, true).forEach((child) => visit(child));
     } else if (expression.type === 'with') {
       for (const { statement: binding } of expression.bind) {
         visit(binding);
       }
       visit(expression.in);
     } else if (expression.type === 'values') {
-      expression.values.forEach((row) => row.forEach(visit));
+      expression.values.forEach((row) => row.forEach((child) => visit(child)));
     } else if (expression.type === 'set') {
       visit(expression.left);
       visit(expression.right);
     } else if (expression.type === 'ordered') {
       visit(expression.source);
     } else {
-      expressionChildren(expression).forEach(visit);
+      expressionChildren(expression).forEach((child) => visit(child, bindings));
     }
   }
-  selectExpressions(statement, true).forEach(visit);
+  selectExpressions(statement, true).forEach((child) => visit(child));
   return result;
 }
 

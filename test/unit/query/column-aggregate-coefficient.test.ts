@@ -303,9 +303,25 @@ test('returns no coefficient for unsupported, computed, and nested expressions',
     ),
     undefined,
   );
+  const maximum = coefficient(
+    expression('amount + 1.00'), maximumPrecisionContext,
+  );
+  assert(maximum);
+  const maximumVectors = [coefficientVector([120n, 10n ** 38n - 1n, null], 2)];
+  assert.equal(maximum.read(maximumVectors, 0), 220n);
+  assert.equal(maximum.bind(maximumVectors)(0), 220n);
+  assert.equal(maximum.read(maximumVectors, 2), null);
+  assert.throws(() => maximum.read(maximumVectors, 1), {
+    sqlCode: 'NUMERIC_OUT_OF_RANGE',
+  });
+  assert.throws(() => maximum.bind(maximumVectors)(1), {
+    sqlCode: 'NUMERIC_OUT_OF_RANGE',
+  });
+  const roundedContext = context([
+    { name: 'amount', type: 'decimal', icebergType: 'decimal(38,18)' },
+  ]);
   assert.equal(
-    coefficient(expression('amount + 1.00'), maximumPrecisionContext),
-    undefined,
+    coefficient(expression('amount * amount'), roundedContext), undefined,
   );
 
   const computedExpression = expression('amount');

@@ -414,6 +414,19 @@ test('yields and aborts while grouping expression batches', async () => {
     collect(batches(batch([[1], ['a'], [10]])), controller.signal),
     /stop expression rows/,
   );
+  const during = new AbortController();
+  const aborting = groupExpressionColumnBatches(
+    [(row) => row[0] ?? null],
+    basicColumns,
+    createGroup,
+    () => during.abort(new Error('stop during expression rows')),
+    [0],
+    ['integer'],
+  );
+  await assert.rejects(
+    aborting(batches(batch([[1], ['a'], [10]])), during.signal),
+    /stop during expression rows/,
+  );
 });
 
 test('reports missing grouping columns and vectors', async () => {

@@ -307,6 +307,7 @@ function specializedCall(
   switch (name) {
     case 'array_length':
     case 'cardinality':
+    case 'size':
       return collectionLength(name, args);
     case 'unix_micros':
       return unixMicrosCall(args);

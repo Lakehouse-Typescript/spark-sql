@@ -65,7 +65,9 @@ function storageType(
         expressionType(argument, context),
       );
       if (physical) {
-        return collectionAggregate(name)
+        const arrayPercentile = name === 'percentile_approx' && expr.args[1] &&
+          expressionType(expr.args[1], context) === 'list';
+        return collectionAggregate(name) || arrayPercentile
           ? { type: 'list', element: physical, 'element-required': true }
           : physical;
       }

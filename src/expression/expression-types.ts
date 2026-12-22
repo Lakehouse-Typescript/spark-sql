@@ -13,9 +13,14 @@ import {
   valueType,
 } from '../values/values.ts';
 import { concatCall, scalarCall } from './scalar.ts';
-import { sparkArrayElementType } from './spark-scalar.ts';
+import {
+  nativeArrayCallFieldType, primitiveFieldTypes,
+} from './expression-array-types.ts';
 import { jsonFunctionFieldType } from './json-scalar.ts';
 import { castType } from './expression-cast.ts';
+import { higherOrderPlan, isHigherOrder } from './higher-order-types.ts';
+import { isCollectionScalar } from './spark-collection-scalar.ts';
+import { collectionFieldType } from './spark-collection-types.ts';
 import {
   aggregateName,
   aggregateResult,
@@ -42,6 +47,17 @@ export {
 } from './expression-conditional-types.ts';
 
 export { expressionKey } from './expression-tree.ts';
+
+const typeReaders = {
+  typeOf: expressionType, fieldTypeOf: expressionFieldType,
+  primitiveFieldType: nativePrimitiveFieldType,
+};
+
+export function expressionHigherOrderPlan(
+  expression: ExprCall, context: ExpressionContext,
+) {
+  return higherOrderPlan(expression, context, typeReaders);
+}
 
 export function expressionOutputName(expression: Expr, index: number): string {
   if (expression.type === 'ref' || expression.type === 'field') {
@@ -105,15 +121,12 @@ function nativeFieldType(
     }
   }
   if (expression.type === 'call') {
+    if (isHigherOrder(expression)) {
+      return expressionHigherOrderPlan(expression, context).field;
+    }
     return nativeCallFieldType(expression, context);
   }
 }
-
-const primitiveFieldTypes: Partial<Record<SqlType, string>> = {
-  integer: 'int', bigint: 'long', double: 'double', boolean: 'boolean',
-  string: 'string', date: 'date', timestamp: 'timestamp',
-  timestamptz: 'timestamptz',
-};
 
 function nativePrimitiveFieldType(
   expression: Expr,
@@ -121,30 +134,6 @@ function nativePrimitiveFieldType(
 ): IcebergFieldType | undefined {
   return expressionFieldType(expression, context) ??
     primitiveFieldTypes[expressionType(expression, context)];
-}
-
-function nativeArrayCallFieldType(
-  expression: ExprCall,
-  context: ExpressionContext,
-): IcebergFieldType | undefined {
-  const argument = expression.args[0];
-  if (!argument) {return;}
-  let element = nativePrimitiveFieldType(argument, context);
-  if (
-    expression.function.name === 'array' &&
-    sparkArrayElementType(expression.args.map((item) =>
-      expressionType(item, context),
-    )) === 'string'
-  ) {
-    element = 'string';
-  }
-  return element
-    ? {
-      type: 'list',
-      element,
-      'element-required': expression.function.name === 'sequence',
-    }
-    : undefined;
 }
 
 function nativeStructCallFieldType(
@@ -200,8 +189,11 @@ function nativeCallFieldType(
 ): IcebergFieldType | undefined {
   if (expression.timestampFallback !== undefined) {return 'timestamptz';}
   const name = expression.function.name;
+  if (isCollectionScalar(name)) {
+    return collectionFieldType(expression, context, typeReaders);
+  }
   if (name === 'array' || name === 'sequence') {
-    return nativeArrayCallFieldType(expression, context);
+    return nativeArrayCallFieldType(expression, context, typeReaders);
   }
   if (name === 'struct') {
     return nativeStructCallFieldType(expression, context);
@@ -232,6 +224,13 @@ function nativeCallFieldType(
     return { type: 'list', element: 'string', 'element-required': true };
   }
   const aggregate = aggregateName(name);
+  if (aggregate === 'percentile_approx' && expression.args[1] &&
+      expressionType(expression.args[1], context) === 'list') {
+    const element = nativePrimitiveFieldType(argument, context);
+    return element
+      ? { type: 'list', element, 'element-required': true }
+      : undefined;
+  }
   if (aggregate && inputValueAggregate(aggregate)) {
     return expressionFieldType(argument, context);
   }
@@ -247,7 +246,7 @@ function boundReferenceFieldType(
   context: ExpressionContext,
 ): IcebergFieldType | undefined {
   const bound = context.referenceFieldTypes?.get(expression);
-  if (bound !== undefined) {
+  if (bound !== undefined || context.referenceTypes?.has(expression)) {
     return bound;
   }
   if (
@@ -303,6 +302,10 @@ function callType(expression: ExprCall, typeOf: TypeOf): SqlType {
       argument && !(argument.type === 'ref' && argument.name === '*')
         ? typeOf(argument)
         : 'unknown';
+    if (aggregate === 'percentile_approx' && expression.args[1] &&
+        typeOf(expression.args[1]) === 'list') {
+      return 'list';
+    }
     return aggregateResult(aggregate, input);
   }
   if (!expression.over) {
@@ -461,6 +464,17 @@ function computeExpressionType(
     case 'cast':
       return castType(expression.to.name);
     case 'call':
+      if (isHigherOrder(expression)) {
+        return expressionHigherOrderPlan(expression, context).type;
+      }
+      if (isCollectionScalar(expression.function.name)) {
+        const type = callType(expression, typeOf);
+        if (type !== 'unknown') {return type;}
+        const field = collectionFieldType(expression, context, typeReaders);
+        return field === undefined
+          ? 'unknown'
+          : icebergColumn({ name: '', type: field }).type;
+      }
       return callType(expression, typeOf);
     case 'binary':
       return binaryType(expression, typeOf);

@@ -4,9 +4,11 @@ import type { RowBatch } from '../../query-plan/plan.ts';
 import { mapBatch, transformBatches } from '../../query-plan/plan.ts';
 import type { SqlRow } from '../../values/values.ts';
 import { measureBatches, measureRows } from '../../runtime/profile.ts';
-import { cooperativeYieldsDisabled } from '../../runtime/cooperative.ts';
 import { hasScanBudget } from '../../runtime/query-limits.ts';
-import { workingMemory } from '../../runtime/working-memory.ts';
+import {
+  isImplicitExecutionSignal, workingMemory,
+} from '../../runtime/working-memory.ts';
+import { cooperativeYieldsDisabled } from '../../runtime/cooperative.ts';
 import {
   canonicalDistinctRow, distinctRows, projectRows,
 } from './select-stream.ts';
@@ -25,11 +27,9 @@ const topNPartition = import.meta.url?.startsWith('file:')
 type ReadBatches = () => AsyncIterable<RowBatch, unknown, unknown> | undefined;
 
 function canRunPartitionSort(signal?: AbortSignal): boolean {
-  return !signal || (
-    cooperativeYieldsDisabled(signal) &&
-    !hasScanBudget(signal) &&
-    !workingMemory(signal)
-  );
+  return !signal || ((isImplicitExecutionSignal(signal) ||
+    cooperativeYieldsDisabled(signal)) &&
+    !hasScanBudget(signal) && !workingMemory(signal));
 }
 
 export function projectResult(

@@ -18,6 +18,7 @@ import type {
 } from '../../values/values.ts';
 import {
   addMemoryTrackedSetValue,
+  joinSpillLimit,
   workingMemory,
 } from '../../runtime/working-memory.ts';
 import type { MemoryReservation } from '../../runtime/working-memory.ts';
@@ -367,6 +368,9 @@ export function factorizedAggregateRows(plan: JoinExecutionPlan) {
     distinctSlot: number,
     signal?: AbortSignal,
   ): AsyncIterable<SqlRow, unknown, unknown> | undefined => {
+    if (joinSpillLimit(signal) !== undefined) {
+      return;
+    }
     const layout = factorizedLayout(plan, groupingSlots, distinctSlot);
     if (!layout) {
       return;
@@ -436,6 +440,9 @@ export function factorizedAggregateGroups(plan: JoinExecutionPlan) {
     distinctSlot: number,
     signal?: AbortSignal,
   ): AsyncIterable<FactorizedAggregateGroup, unknown, unknown> | undefined => {
+    if (joinSpillLimit(signal) !== undefined) {
+      return;
+    }
     const layout = factorizedLayout(plan, groupingSlots, distinctSlot);
     if (!layout) {
       return;

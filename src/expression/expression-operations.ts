@@ -370,8 +370,14 @@ function bindScalarCall<Input>(
       argument.type === 'string' ? argument.value : undefined,
     ),
     name === 'try_divide' ? decimalTypeOf(expression) : undefined,
-    name === 'struct'
-      ? expression.args.map(expressionOutputName)
+    name === 'struct' || name === 'arrays_zip'
+      ? expression.args.map((argument, index) => {
+          if (name === 'struct') {return expressionOutputName(argument, index);}
+          if (argument.type === 'ref' || argument.type === 'field') {
+            return argument.name;
+          }
+          return String(index);
+        })
       : undefined,
     fieldTypeOf && (name === 'hash' || name === 'concat_ws')
       ? expression.args.map(fieldTypeOf)

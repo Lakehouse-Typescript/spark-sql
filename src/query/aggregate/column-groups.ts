@@ -317,6 +317,7 @@ export function groupColumnBatches<Group extends object>(
       if (rowCount === 0) {
         continue;
       }
+      signal?.throwIfAborted();
       if (ungrouped) {
         addBatchRows?.(ungrouped, rowCount);
       }
@@ -368,16 +369,17 @@ export function groupColumnBatches<Group extends object>(
         continue;
       }
       for (let row = 0; row < rowCount; row++) {
-        if (++processed % cooperativeYieldInterval === 0 &&
-          cooperativeYieldsEnabled(signal)) {
-          await cooperativeYield(signal);
-        } else {
+        if (++processed % cooperativeYieldInterval === 0) {
           signal.throwIfAborted();
+          if (cooperativeYieldsEnabled(signal)) {
+            await cooperativeYield(signal);
+          }
         }
         if (!addToGroup(row)) {
           return;
         }
       }
+      signal.throwIfAborted();
     }
     return groups;
   };
@@ -407,12 +409,13 @@ export function groupExpressionColumnBatches<Group extends object>(
     const readSlots = keySlots ?? columns.map((_column, index) => index);
     let processed = 0;
     for await (const { rowCount, vectors } of input) {
+      signal?.throwIfAborted();
       for (let row = 0; row < rowCount; row++) {
-        if (signal && ++processed % cooperativeYieldInterval === 0 &&
-          cooperativeYieldsEnabled(signal)) {
-          await cooperativeYield(signal);
-        } else {
-          signal?.throwIfAborted();
+        if (signal && ++processed % cooperativeYieldInterval === 0) {
+          signal.throwIfAborted();
+          if (cooperativeYieldsEnabled(signal)) {
+            await cooperativeYield(signal);
+          }
         }
         for (const column of readSlots) {
           example[column] = requireValue(
@@ -445,6 +448,7 @@ export function groupExpressionColumnBatches<Group extends object>(
           memory,
         );
       }
+      signal?.throwIfAborted();
     }
     return groups;
   };

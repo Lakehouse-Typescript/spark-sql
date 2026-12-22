@@ -45,6 +45,7 @@ import type { TableRegistry } from './session-catalogs.ts';
 import { planFrom } from './session-from.ts';
 import type { ResolvedSqlLimits } from '../runtime/limits.ts';
 import { SessionCtePlanner } from './session-cte-planner.ts';
+import { lowerPivot } from './session-pivot.ts';
 import {
   lowerSelectExplode,
   restrictedTableView,
@@ -179,6 +180,9 @@ export class SessionPlanner {
         );
       }
       case 'select': {
+        if (statement.pivot) {
+          return this.#planPivot(statement, parameters, tables, options);
+        }
         const drainsInput = statement.orderBy?.length
           ? drainInput
           : options?.drainsInput ?? streamInput;
@@ -219,6 +223,50 @@ export class SessionPlanner {
         );
       }
     }
+  }
+
+  #planPivot(
+    statement: SelectFromStatement,
+    parameters: SqlRow,
+    tables: CommonTables,
+    options?: QueryPlanOptions,
+  ): Relation {
+    const pivot = requireValue(statement.pivot, 'Missing PIVOT clause');
+    const sourceStatement: SelectFromStatement = {
+      type: 'select',
+      columns: [{ expr: { type: 'ref', name: '*' } }],
+      from: statement.from,
+    };
+    const input = this.from(
+      sourceStatement, parameters, tables, drainInput, options?.planDerived,
+    );
+    const pivotStatement = lowerPivot(pivot, input.source.columns, parameters);
+    const source = selectRelation(
+      pivotStatement, input, parameters, new Map(), false,
+      this.#limits.maxStringLength, this.#limits.maxSequenceLength,
+    );
+    const outer = { ...statement, from: undefined, pivot: undefined };
+    const generator = selectExplode(outer);
+    const drainsInput = outer.orderBy?.length
+      ? drainInput : options?.drainsInput ?? streamInput;
+    const prepared = prepareSubqueries(
+      outer, source, parameters,
+      () => this.#subqueryPlanner(parameters, tables), drainsInput,
+    );
+    const lowered = generator
+      ? lowerSelectExplode(
+          outer, prepared.source, generator, parameters,
+          this.#limits.maxStringLength,
+          prepared.subqueries, this.#limits.maxSequenceLength,
+        )
+      : { statement: outer, source: prepared.source };
+    return selectRelation(
+      lowered.statement,
+      { source: lowered.source, residual: outer.where ? [outer.where] : [] },
+      parameters,
+      prepared.subqueries, options?.includeEmptyAggregate ?? false,
+      this.#limits.maxStringLength, this.#limits.maxSequenceLength,
+    );
   }
 
   #derivedPlanner(
@@ -334,7 +382,20 @@ export class SessionPlanner {
       }
       group = named?.columns ?? [...group, ...next];
     }
-    return [...previous, ...group];
+    const columns = [...previous, ...group];
+    if (!statement.pivot) {return columns;}
+    const pivot = lowerPivot(statement.pivot, columns, parameters);
+    return selectRelation(
+      pivot,
+      {
+        source: {
+          columns, plan: { operator: 'PivotSchema' }, async *rows() {},
+        },
+        residual: [],
+      },
+      parameters, new Map(), false,
+      this.#limits.maxStringLength, this.#limits.maxSequenceLength,
+    ).columns.slice();
   }
 
   #tableProvider(

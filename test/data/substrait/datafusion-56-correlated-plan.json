@@ -1,0 +1,441 @@
+{
+  "version": {
+    "major": 0,
+    "minor": 85,
+    "patch": 0,
+    "producer": "datafusion"
+  },
+  "relations": [
+    {
+      "kind": "root",
+      "input": {
+        "kind": "project",
+        "input": {
+          "kind": "filter",
+          "input": {
+            "kind": "read",
+            "tableNames": [
+              "orders"
+            ],
+            "schema": {
+              "names": [
+                "id",
+                "amount"
+              ],
+              "structPresent": true,
+              "fields": [
+                {
+                  "name": "id",
+                  "type": {
+                    "kind": "i64",
+                    "nullability": "nullable",
+                    "typeVariationReference": 0
+                  }
+                },
+                {
+                  "name": "amount",
+                  "type": {
+                    "kind": "fp64",
+                    "nullability": "nullable",
+                    "typeVariationReference": 0
+                  }
+                }
+              ]
+            }
+          },
+          "condition": {
+            "kind": "wire:subquery",
+            "value": {
+              "$typeName": "substrait.Expression.Subquery",
+              "subqueryType": {
+                "case": "setPredicate",
+                "value": {
+                  "$typeName": "substrait.Expression.Subquery.SetPredicate",
+                  "predicateOp": 1,
+                  "tuples": {
+                    "$typeName": "substrait.Rel",
+                    "relType": {
+                      "case": "project",
+                      "value": {
+                        "$typeName": "substrait.ProjectRel",
+                        "expressions": [
+                          {
+                            "$typeName": "substrait.Expression",
+                            "rexType": {
+                              "case": "literal",
+                              "value": {
+                                "$typeName": "substrait.Expression.Literal",
+                                "literalType": {
+                                  "case": "i64",
+                                  "value": 1
+                                },
+                                "nullable": false,
+                                "typeVariationReference": 0
+                              }
+                            }
+                          }
+                        ],
+                        "common": {
+                          "$typeName": "substrait.RelCommon",
+                          "emitKind": {
+                            "case": "emit",
+                            "value": {
+                              "$typeName": "substrait.RelCommon.Emit",
+                              "outputMapping": [
+                                2
+                              ]
+                            }
+                          }
+                        },
+                        "input": {
+                          "$typeName": "substrait.Rel",
+                          "relType": {
+                            "case": "filter",
+                            "value": {
+                              "$typeName": "substrait.FilterRel",
+                              "input": {
+                                "$typeName": "substrait.Rel",
+                                "relType": {
+                                  "case": "read",
+                                  "value": {
+                                    "$typeName": "substrait.ReadRel",
+                                    "readType": {
+                                      "case": "namedTable",
+                                      "value": {
+                                        "$typeName": "substrait.ReadRel.NamedTable",
+                                        "names": [
+                                          "items"
+                                        ]
+                                      }
+                                    },
+                                    "baseSchema": {
+                                      "$typeName": "substrait.NamedStruct",
+                                      "names": [
+                                        "id",
+                                        "qty"
+                                      ],
+                                      "struct": {
+                                        "$typeName": "substrait.Type.Struct",
+                                        "types": [
+                                          {
+                                            "$typeName": "substrait.Type",
+                                            "kind": {
+                                              "case": "i64",
+                                              "value": {
+                                                "$typeName": "substrait.Type.I64",
+                                                "typeVariationReference": 0,
+                                                "nullability": 1
+                                              }
+                                            }
+                                          },
+                                          {
+                                            "$typeName": "substrait.Type",
+                                            "kind": {
+                                              "case": "i64",
+                                              "value": {
+                                                "$typeName": "substrait.Type.I64",
+                                                "typeVariationReference": 0,
+                                                "nullability": 1
+                                              }
+                                            }
+                                          }
+                                        ],
+                                        "typeVariationReference": 0,
+                                        "nullability": 2
+                                      }
+                                    }
+                                  }
+                                }
+                              },
+                              "condition": {
+                                "$typeName": "substrait.Expression",
+                                "rexType": {
+                                  "case": "scalarFunction",
+                                  "value": {
+                                    "$typeName": "substrait.Expression.ScalarFunction",
+                                    "functionReference": 2,
+                                    "arguments": [
+                                      {
+                                        "$typeName": "substrait.FunctionArgument",
+                                        "argType": {
+                                          "case": "value",
+                                          "value": {
+                                            "$typeName": "substrait.Expression",
+                                            "rexType": {
+                                              "case": "scalarFunction",
+                                              "value": {
+                                                "$typeName": "substrait.Expression.ScalarFunction",
+                                                "functionReference": 0,
+                                                "arguments": [
+                                                  {
+                                                    "$typeName": "substrait.FunctionArgument",
+                                                    "argType": {
+                                                      "case": "value",
+                                                      "value": {
+                                                        "$typeName": "substrait.Expression",
+                                                        "rexType": {
+                                                          "case": "selection",
+                                                          "value": {
+                                                            "$typeName": "substrait.Expression.FieldReference",
+                                                            "referenceType": {
+                                                              "case": "directReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.ReferenceSegment",
+                                                                "referenceType": {
+                                                                  "case": "structField",
+                                                                  "value": {
+                                                                    "$typeName": "substrait.Expression.ReferenceSegment.StructField",
+                                                                    "field": 0
+                                                                  }
+                                                                }
+                                                              }
+                                                            },
+                                                            "rootType": {
+                                                              "case": "rootReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.FieldReference.RootReference"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "$typeName": "substrait.FunctionArgument",
+                                                    "argType": {
+                                                      "case": "value",
+                                                      "value": {
+                                                        "$typeName": "substrait.Expression",
+                                                        "rexType": {
+                                                          "case": "selection",
+                                                          "value": {
+                                                            "$typeName": "substrait.Expression.FieldReference",
+                                                            "referenceType": {
+                                                              "case": "directReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.ReferenceSegment",
+                                                                "referenceType": {
+                                                                  "case": "structField",
+                                                                  "value": {
+                                                                    "$typeName": "substrait.Expression.ReferenceSegment.StructField",
+                                                                    "field": 0
+                                                                  }
+                                                                }
+                                                              }
+                                                            },
+                                                            "rootType": {
+                                                              "case": "outerReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.FieldReference.OuterReference",
+                                                                "outerReferenceType": {
+                                                                  "case": "stepsOut",
+                                                                  "value": 1
+                                                                }
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                ],
+                                                "options": [],
+                                                "outputType": {
+                                                  "$typeName": "substrait.Type",
+                                                  "kind": {
+                                                    "case": "bool",
+                                                    "value": {
+                                                      "$typeName": "substrait.Type.Boolean",
+                                                      "typeVariationReference": 0,
+                                                      "nullability": 1
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "$typeName": "substrait.FunctionArgument",
+                                        "argType": {
+                                          "case": "value",
+                                          "value": {
+                                            "$typeName": "substrait.Expression",
+                                            "rexType": {
+                                              "case": "scalarFunction",
+                                              "value": {
+                                                "$typeName": "substrait.Expression.ScalarFunction",
+                                                "functionReference": 1,
+                                                "arguments": [
+                                                  {
+                                                    "$typeName": "substrait.FunctionArgument",
+                                                    "argType": {
+                                                      "case": "value",
+                                                      "value": {
+                                                        "$typeName": "substrait.Expression",
+                                                        "rexType": {
+                                                          "case": "selection",
+                                                          "value": {
+                                                            "$typeName": "substrait.Expression.FieldReference",
+                                                            "referenceType": {
+                                                              "case": "directReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.ReferenceSegment",
+                                                                "referenceType": {
+                                                                  "case": "structField",
+                                                                  "value": {
+                                                                    "$typeName": "substrait.Expression.ReferenceSegment.StructField",
+                                                                    "field": 1
+                                                                  }
+                                                                }
+                                                              }
+                                                            },
+                                                            "rootType": {
+                                                              "case": "rootReference",
+                                                              "value": {
+                                                                "$typeName": "substrait.Expression.FieldReference.RootReference"
+                                                              }
+                                                            }
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {
+                                                    "$typeName": "substrait.FunctionArgument",
+                                                    "argType": {
+                                                      "case": "value",
+                                                      "value": {
+                                                        "$typeName": "substrait.Expression",
+                                                        "rexType": {
+                                                          "case": "literal",
+                                                          "value": {
+                                                            "$typeName": "substrait.Expression.Literal",
+                                                            "literalType": {
+                                                              "case": "i64",
+                                                              "value": 1
+                                                            },
+                                                            "nullable": false,
+                                                            "typeVariationReference": 0
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  }
+                                                ],
+                                                "options": [],
+                                                "outputType": {
+                                                  "$typeName": "substrait.Type",
+                                                  "kind": {
+                                                    "case": "bool",
+                                                    "value": {
+                                                      "$typeName": "substrait.Type.Boolean",
+                                                      "typeVariationReference": 0,
+                                                      "nullability": 1
+                                                    }
+                                                  }
+                                                }
+                                              }
+                                            }
+                                          }
+                                        }
+                                      }
+                                    ],
+                                    "options": [],
+                                    "outputType": {
+                                      "$typeName": "substrait.Type",
+                                      "kind": {
+                                        "case": "bool",
+                                        "value": {
+                                          "$typeName": "substrait.Type.Boolean",
+                                          "typeVariationReference": 0,
+                                          "nullability": 1
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "expressions": [
+          {
+            "kind": "field",
+            "index": 0
+          }
+        ],
+        "common": {
+          "$typeName": "substrait.RelCommon",
+          "emitKind": {
+            "case": "emit",
+            "value": {
+              "$typeName": "substrait.RelCommon.Emit",
+              "outputMapping": [
+                2
+              ]
+            }
+          }
+        }
+      },
+      "names": [
+        "id"
+      ],
+      "detachedExpressions": [],
+      "detachedRels": []
+    }
+  ],
+  "extensionUrns": [],
+  "extensions": [
+    {
+      "$typeName": "substrait.extensions.SimpleExtensionDeclaration",
+      "mappingType": {
+        "case": "extensionFunction",
+        "value": {
+          "$typeName": "substrait.extensions.SimpleExtensionDeclaration.ExtensionFunction",
+          "extensionUrnReference": 4294967295,
+          "functionAnchor": 0,
+          "name": "equal"
+        }
+      }
+    },
+    {
+      "$typeName": "substrait.extensions.SimpleExtensionDeclaration",
+      "mappingType": {
+        "case": "extensionFunction",
+        "value": {
+          "$typeName": "substrait.extensions.SimpleExtensionDeclaration.ExtensionFunction",
+          "extensionUrnReference": 4294967295,
+          "functionAnchor": 2,
+          "name": "and"
+        }
+      }
+    },
+    {
+      "$typeName": "substrait.extensions.SimpleExtensionDeclaration",
+      "mappingType": {
+        "case": "extensionFunction",
+        "value": {
+          "$typeName": "substrait.extensions.SimpleExtensionDeclaration.ExtensionFunction",
+          "extensionUrnReference": 4294967295,
+          "functionAnchor": 1,
+          "name": "gt"
+        }
+      }
+    }
+  ],
+  "expectedTypeUrls": [],
+  "parameterBindings": [],
+  "typeAliases": [],
+  "namedLambdas": []
+}

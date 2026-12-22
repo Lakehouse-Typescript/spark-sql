@@ -16,12 +16,12 @@ import {
 import type { ScalarCall } from './scalar-signature.ts';
 
 export function collectionLength(
-  name: 'array_length' | 'cardinality',
+  name: 'array_length' | 'cardinality' | 'size',
   args: readonly SqlType[],
 ): ScalarCall {
   arity(name, args, name === 'array_length' ? 2 : 1);
   const collections = new Set<SqlType>(
-    name === 'cardinality' ? ['list', 'map', 'unknown'] : ['list', 'unknown'],
+    name !== 'array_length' ? ['list', 'map', 'unknown'] : ['list', 'unknown'],
   );
   requireType(name, [args[0] ?? 'unknown'], collections, 'array or map');
   if (name === 'array_length') {
@@ -36,7 +36,7 @@ export function collectionLength(
     let length: number | undefined;
     if (value !== undefined && isList(value)) {
       length = value.elements.length;
-    } else if (value !== undefined && name === 'cardinality' && isMap(value)) {
+    } else if (value !== undefined && name !== 'array_length' && isMap(value)) {
       length = value.entries.length;
     }
     if (length === undefined) {

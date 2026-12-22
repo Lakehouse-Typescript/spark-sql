@@ -9,7 +9,6 @@ import type {
   SnapshotClause,
   WithStatement,
   QueryTail,
-  SelectedColumn,
   SetStatement,
   ValuesStatement,
   SnapshotRangeClause,
@@ -18,10 +17,10 @@ import type {
   GroupingItem,
 } from './ast.ts';
 import { groupingExpressions, isGroupingClause } from './ast.ts';
-import { LiteralParser } from './literal-parser.ts';
+import { GeneratorParser } from './generator-parser.ts';
 import { writeTarget } from './statement-write-target.ts';
 
-export abstract class QueryParser extends LiteralParser {
+export abstract class QueryParser extends GeneratorParser {
   protected startsQuery(): boolean {
     let ahead = 0;
     while (this.has('(', ahead)) {
@@ -167,8 +166,11 @@ export abstract class QueryParser extends LiteralParser {
     if (!distinct) {
       this.take('all');
     }
-    const columns = this.list(() => this.#selectedColumn());
+    const columns = this.list(() => this.selectedColumn());
     const from = this.take('from') ? this.#from() : undefined;
+    const pivot = from && this.has('pivot') && this.has('(', 1)
+      ? this.pivot()
+      : undefined;
     const where = this.take('where') ? this.expression() : undefined;
     let groupBy: GroupBy | undefined;
     if (this.take('group')) {
@@ -187,23 +189,13 @@ export abstract class QueryParser extends LiteralParser {
       type: 'select',
       columns,
       from,
+      pivot,
       where,
       groupBy,
       having,
       windows,
       distinct,
     };
-  }
-
-  #selectedColumn(): SelectedColumn {
-    const expr = this.expression();
-    if (this.take('as')) {
-      const aliases = this.columnNames();
-      return aliases
-        ? { expr, aliases }
-        : { expr, alias: this.name() };
-    }
-    return { expr, alias: this.canName() ? this.name() : undefined };
   }
 
   #groupBy(): GroupBy {
@@ -350,6 +342,10 @@ export abstract class QueryParser extends LiteralParser {
   #from(): From[] {
     const sources = [this.source()];
     for (;;) {
+      if (this.has('lateral') && this.has('view', 1)) {
+        sources.push(this.lateralView());
+        continue;
+      }
       if (this.take(',')) {
         sources.push(this.source());
         continue;

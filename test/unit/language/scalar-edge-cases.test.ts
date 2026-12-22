@@ -42,6 +42,7 @@ import {
 } from '../../../src/values/interval.ts';
 import { orderedStruct } from '../../../src/values/struct-order.ts';
 import { timestamp } from '../../../src/values/timestamp.ts';
+import { parseJsonObjectPath } from '../../../src/values/variant-path.ts';
 import {
   compileExpression,
 } from '../../../src/expression/expression.ts';
@@ -57,6 +58,16 @@ import {
   parseJsonPath,
   variantAtPath,
 } from '../../../src/values/variant.ts';
+
+test('preserves array nulls and skips named nulls in JSON paths', () => {
+  const json = '{"items":[null,{"v":null},{"v":1},{"v":2}]}';
+  const read = (path: string) => getJsonObject(json, parseJsonObjectPath(path));
+  assert.equal(read('$.items[0]'), 'null');
+  assert.equal(read('$.items[1].v'), null);
+  assert.equal(read('$.items[*].v'), '[1,2]');
+  assert.equal(read('$.items[*]'), '[null,{"v":null},{"v":1},{"v":2}]');
+  assert.equal(getJsonObject('[null]', parseJsonObjectPath('$[*]')), 'null');
+});
 
 function isJsonRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -153,6 +164,14 @@ test('trims configurable Unicode characters and validates collection calls', () 
   assert.equal(call('cardinality', ['map']).evaluate([{
     kind: 'map', entries: [['a', 1], ['b', null]],
   }]), 2);
+  assert.equal(call('size', ['list']).evaluate([items]), 3);
+  assert.equal(call('size', ['map']).evaluate([{
+    kind: 'map', entries: [['a', 1], ['b', null]],
+  }]), 2);
+  assert.equal(call('size', ['list']).evaluate([null]), null);
+  assert.throws(() => call('size', ['string']), {
+    sqlCode: 'INVALID_ARGUMENT',
+  });
   assert.deepEqual(
     call('concat', ['list', 'list']).evaluate([
       { kind: 'list', elements: [1] },
@@ -1235,14 +1254,14 @@ test('converts JSON schemas to SQL values and nulls invalid fields', () => {
     fromJsonFieldType && typeof fromJsonFieldType === 'object' &&
       fromJsonFieldType.type === 'struct',
   );
-  const json = '{"id":"7","name":"Ada","tags":[1,null],"at":' +
+  const json = '{"id":"7","name":"User01","tags":[1,null],"at":' +
     '"12:34:56.125","data":"AQI=","uid":' +
     '"A0B1C2D3-E4F5-6789-ABCD-0123456789AB",' +
     '"amount":1.2300,"doc":{"x":1}}';
   const converted = fromJsonValue(JSON.parse(json), schema);
   assert.deepEqual(converted, orderedStruct([
     ['id', 7],
-    ['name', 'Ada'],
+    ['name', 'User01'],
     ['tags', { kind: 'list', elements: ['1', null] }],
     ['at', time(45_296_125_000n)],
     ['data', binary(Uint8Array.of(1, 2))],

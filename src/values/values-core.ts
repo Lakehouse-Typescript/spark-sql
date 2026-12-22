@@ -366,7 +366,9 @@ function reduceScale(
     : whole;
 }
 
-export function signedInteger(value: bigint, bits: number, typeName = 'Integer'): bigint {
+export function signedInteger(
+  value: bigint, bits: number, typeName = 'Integer',
+): bigint {
   const limit = 1n << BigInt(bits - 1);
   if (value < -limit || value >= limit) {
     throw new SqlError(

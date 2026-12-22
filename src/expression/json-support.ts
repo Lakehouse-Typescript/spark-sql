@@ -491,7 +491,8 @@ function getJsonPathMatches(
         }
       } else if (typeof segment === 'number' || typeof segment === 'string') {
         const child = jsonChild(item, segment);
-        if (child !== undefined) {
+        if (child !== undefined &&
+          (typeof segment !== 'string' || child !== null)) {
           next.push(child);
         }
       }
@@ -510,27 +511,15 @@ export function getJsonObject(
 ): string | null {
   try {
     const json = parseJsonDocument(value, true);
-    if (path.includes(jsonPathArrayWildcard)) {
-      const matches = getJsonPathMatches(json, path).filter(
-        (match) => match !== null,
-      );
-      if (matches.length === 0) {return null;}
-      if (matches.length === 1) {
-        const match = requireValue(matches[0], 'Missing JSON path match');
-        return typeof match === 'string'
-          ? match
-          : stringifyJsonDocument(match);
-      }
-      return stringifyJsonDocument(matches);
+    const matches = getJsonPathMatches(json, path);
+    if (matches.length === 0) {return null;}
+    if (matches.length === 1) {
+      const match = requireValue(matches[0], 'Missing JSON path match');
+      return typeof match === 'string'
+        ? match
+        : stringifyJsonDocument(match);
     }
-    const variantPath = path.filter(
-      (segment): segment is VariantPathSegment =>
-        segment !== jsonPathArrayWildcard,
-    );
-    const result = getJsonPath(json, variantPath);
-    if (result === undefined || result === null) {return null;}
-    if (typeof result === 'string') {return result;}
-    return stringifyJsonDocument(result);
+    return stringifyJsonDocument(matches);
   } catch {
     return null;
   }

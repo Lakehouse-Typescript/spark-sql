@@ -1,5 +1,6 @@
 import { invalidArgument } from '../shared/errors.ts';
 import { compileSubstraitRelation } from './relation-to-sql.ts';
+import { functionUrn } from './expressions-to-sql.ts';
 import {
   array,
   fieldFromAlias,
@@ -80,21 +81,77 @@ function extensionFunctions(plan: SqlRecord): Map<number, ExtensionFunction> {
       functionValue.extensionUrnReference,
       `extensions[${position}].extensionUrnReference`,
     );
-    const urn = urns.get(urnReference);
+    const name = string(functionValue.name, `extensions[${position}].name`);
+    const version =
+      plan.version && typeof plan.version === 'object'
+        ? object(plan.version, 'version')
+        : undefined;
+    const dataFusion =
+      urns.size === 0 &&
+      urnReference === 0xffff_ffff &&
+      version?.producer === 'datafusion' &&
+      version.major === 0 &&
+      typeof version.minor === 'number' &&
+      version.minor < 87;
+    const urn =
+      urns.get(urnReference) ?? (dataFusion ? dataFusionUrn(name) : undefined);
     if (urn === undefined) {
       throw invalidArgument(
         `Substrait function ${anchor} references an unknown extension URN`,
       );
     }
-    const name = string(functionValue.name, `extensions[${position}].name`);
     if (functions.has(anchor)) {
       throw invalidArgument(
         `Substrait function anchor ${anchor} is duplicated`,
       );
     }
-    functions.set(anchor, { name, urn });
+    functions.set(anchor, {
+      name,
+      urn,
+      ...(dataFusion ? { dataFusion: true as const } : {}),
+    });
   }
   return functions;
+}
+
+function dataFusionUrn(name: string): string | undefined {
+  const groups: readonly [readonly string[], string][] = [
+    [
+      [
+        'abs',
+        'add',
+        'divide',
+        'modulus',
+        'multiply',
+        'subtract',
+        'avg',
+        'max',
+        'min',
+        'sum',
+      ],
+      functionUrn.arithmetic,
+    ],
+    [['and', 'not', 'or'], functionUrn.boolean],
+    [
+      [
+        'coalesce',
+        'equal',
+        'gt',
+        'gte',
+        'is_not_null',
+        'is_null',
+        'lt',
+        'lte',
+        'not_equal',
+      ],
+      functionUrn.comparison,
+    ],
+    [['count'], functionUrn.aggregate],
+    [['ceil', 'floor'], functionUrn.rounding],
+    [['like', 'lower', 'substring', 'upper'], functionUrn.string],
+    [['date_part'], 'extension:io.substrait:functions_datetime'],
+  ];
+  return groups.find(([names]) => names.includes(name))?.[1];
 }
 
 /** Convert the supported relational subset into SQL for SqlSession.query. */
@@ -126,9 +183,12 @@ export function substraitPlanToSql(rawPlan: SubstraitPlanLike): string {
     );
   }
   const alias = '__st_root';
-  const columns = names.map((name, position) =>
-    `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(name)}`,
-  ).join(', ');
+  const columns = names
+    .map(
+      (name, position) =>
+        `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(name)}`,
+    )
+    .join(', ');
   return `SELECT ${columns}
     FROM (${relation.sql}) AS ${quoteIdentifier(alias)}`;
 }

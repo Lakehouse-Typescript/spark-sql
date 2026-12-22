@@ -14,8 +14,11 @@ const functions = aliases({
   count_if: 'count_if',
   approx_count_distinct: 'approx_count_distinct',
   approx_distinct: 'approx_count_distinct',
+  percentile_approx: 'percentile_approx',
+  approx_percentile: 'percentile_approx',
   sum: 'sum',
   avg: 'avg',
+  __datafusion_avg: '__datafusion_avg',
   mean: 'avg',
   min: 'min',
   max: 'max',
@@ -72,6 +75,7 @@ export function inputValueAggregate(name: AggregateName): boolean {
     name === 'last' ||
     name === 'min' ||
     name === 'max' ||
+    name === 'percentile_approx' ||
     name === 'min_by' ||
     name === 'max_by'
   );
@@ -82,6 +86,9 @@ export function collectionAggregate(name: AggregateName): boolean {
 }
 
 export function aggregateResult(name: AggregateName, input: SqlType): SqlType {
+  if (inputValueAggregate(name)) {
+    return input;
+  }
   switch (name) {
     case 'count':
     case 'count_if':
@@ -91,12 +98,6 @@ export function aggregateResult(name: AggregateName, input: SqlType): SqlType {
     case 'bool_and':
     case 'bool_or':
       return 'boolean';
-    case 'first':
-    case 'last':
-    case 'min':
-    case 'max':
-    case 'min_by':
-    case 'max_by':
     case 'bit_and':
     case 'bit_or':
     case 'bit_xor':
@@ -109,6 +110,8 @@ export function aggregateResult(name: AggregateName, input: SqlType): SqlType {
         return 'double';
       }
       return input === 'integer' ? 'bigint' : input;
+    case '__datafusion_avg':
+      return 'decimal';
     case 'avg':
       if (input === 'decimal') {
         return 'decimal';

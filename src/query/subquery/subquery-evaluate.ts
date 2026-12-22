@@ -15,6 +15,16 @@ import type { SqlRow, SqlValue } from '../../values/values.ts';
 const preparedEvaluators =
   new WeakMap<ExpressionContext, WeakMap<Expr, Evaluate>>();
 
+interface SubqueryPresence {
+  readonly subqueries: ExpressionContext['subqueries'];
+  readonly computed: ExpressionContext['computed'];
+  readonly subqueryCount: number;
+  readonly computedCount: number;
+  readonly expressions: WeakMap<Expr, boolean>;
+}
+
+const subqueryPresence = new WeakMap<ExpressionContext, SubqueryPresence>();
+
 function preparedEvaluator(
   expression: Expr,
   context: ExpressionContext,
@@ -44,13 +54,32 @@ export function hasSubqueryExpression(
   expression: Expr,
   context: ExpressionContext,
 ): boolean {
-  if (context.computed?.has(expression)) {
+  const { subqueries, computed } = context;
+  if (!subqueries?.size) {
     return false;
   }
-  return context.subqueries?.has(expression) === true ||
+  // Planning adds entries to both maps before execution.
+  let presence = subqueryPresence.get(context);
+  if (!presence || presence.subqueries !== subqueries ||
+    presence.computed !== computed ||
+    presence.subqueryCount !== subqueries.size ||
+    presence.computedCount !== (computed?.size ?? 0)) {
+    presence = {
+      subqueries, computed, subqueryCount: subqueries.size,
+      computedCount: computed?.size ?? 0, expressions: new WeakMap(),
+    };
+    subqueryPresence.set(context, presence);
+  }
+  const cached = presence.expressions.get(expression);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const result = !computed?.has(expression) && (subqueries.has(expression) ||
     expressionChildren(expression).some((child) =>
       hasSubqueryExpression(child, context),
-    );
+    ));
+  presence.expressions.set(expression, result);
+  return result;
 }
 
 function matchesCase(

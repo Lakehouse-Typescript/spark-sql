@@ -1,10 +1,8 @@
 import { invalidArgument } from '../shared/errors.ts';
 import {
-  array,
   hasMeaningfulValue,
   index,
   object,
-  type FieldSql,
   type FunctionMap,
   unsupported,
 } from './plan-utils.ts';
@@ -13,6 +11,8 @@ export interface FunctionDetails {
   readonly name: string;
   readonly signature: string;
   readonly urn: string;
+  readonly dataFusion?: true;
+  readonly resultType?: string;
 }
 
 interface FunctionUrns {
@@ -24,6 +24,7 @@ interface FunctionUrns {
   readonly rounding: string;
   readonly roundingDecimal: string;
   readonly string: string;
+  readonly datetime: string;
 }
 
 export const functionUrn: FunctionUrns = {
@@ -35,6 +36,7 @@ export const functionUrn: FunctionUrns = {
   rounding: 'extension:io.substrait:functions_rounding',
   roundingDecimal: 'extension:io.substrait:functions_rounding_decimal',
   string: 'extension:io.substrait:functions_string',
+  datetime: 'extension:io.substrait:functions_datetime',
 };
 
 const arithmeticOperators: Readonly<Record<string, string>> = {
@@ -67,11 +69,56 @@ export function functionDetails(
   const separator = fn.name.indexOf(':');
   return {
     name: separator === -1 ? fn.name : fn.name.slice(0, separator),
-    signature: separator === -1
-      ? ''
-      : fn.name.slice(separator + 1),
+    signature: separator === -1 ? '' : fn.name.slice(separator + 1),
     urn: fn.urn,
+    ...(fn.dataFusion ? { dataFusion: true as const } : {}),
   };
+}
+
+export function dataFusionSignature(
+  fn: FunctionDetails,
+  outputType: unknown,
+): FunctionDetails {
+  if (
+    !fn.dataFusion ||
+    fn.signature ||
+    typeof outputType !== 'object' ||
+    outputType === null
+  ) {
+    return fn;
+  }
+  const kind = Reflect.get(outputType, 'kind');
+  let name: unknown;
+  if (typeof kind === 'string') {
+    name = kind;
+  } else if (typeof kind === 'object' && kind !== null) {
+    name = Reflect.get(kind, 'case');
+  }
+  if (name === 'decimal') {
+    const decimal =
+      typeof kind === 'string'
+        ? outputType
+        : Reflect.get(kind as object, 'value');
+    const type = object(decimal, 'decimal result type');
+    const precision = index(type.precision, 'decimal result precision');
+    const scale = index(type.scale, 'decimal result scale');
+    if (precision < 1 || precision > 38 || scale > precision) {
+      unsupported('invalid decimal result type');
+    }
+    return {
+      ...fn,
+      signature: 'decimal',
+      resultType: `DECIMAL(${precision}, ${scale})`,
+    };
+  }
+  if (
+    typeof name !== 'string' ||
+    !['i32', 'i64', 'fp32', 'fp64'].includes(name)
+  ) {
+    return fn;
+  }
+  const signature = ['abs', 'avg'].includes(fn.name) ? name : `${name}_${name}`;
+  return { ...fn, signature };
 }
 
 export function requireUrn(
@@ -149,6 +196,25 @@ function renderArithmetic(
   path: string,
 ): string {
   requireUrn(fn, [functionUrn.arithmetic], path);
+  if (
+    fn.signature === 'decimal' &&
+    fn.resultType &&
+    ['add', 'subtract', 'multiply', 'divide'].includes(fn.name)
+  ) {
+    if (args.length !== 2) {
+      throw invalidArgument(
+        `Substrait ${path} ${fn.name} requires two arguments`,
+      );
+    }
+    const operators: Readonly<Record<string, string>> = {
+      add: '+',
+      subtract: '-',
+      multiply: '*',
+      divide: '/',
+    };
+    const operator = operators[fn.name]!;
+    return `CAST((${args[0]} ${operator} ${args[1]}) AS ${fn.resultType})`;
+  }
   if (fn.name === 'divide') {
     return renderDivision(fn.signature, args, path);
   }
@@ -277,9 +343,10 @@ function renderUnary(
   args: readonly string[],
   path: string,
 ): string {
-  const expectedUrns = fn.name === 'ceil' || fn.name === 'floor'
-    ? [functionUrn.rounding, functionUrn.roundingDecimal]
-    : [functionUrn.string];
+  const expectedUrns =
+    fn.name === 'ceil' || fn.name === 'floor'
+      ? [functionUrn.rounding, functionUrn.roundingDecimal]
+      : [functionUrn.string];
   requireUrn(fn, expectedUrns, path);
   if (args.length !== 1) {
     throw invalidArgument(
@@ -289,12 +356,54 @@ function renderUnary(
   return `${fn.name.toUpperCase()}(${args[0]})`;
 }
 
+function renderStringPredicate(
+  fn: FunctionDetails,
+  args: readonly string[],
+  path: string,
+): string {
+  requireUrn(fn, [functionUrn.string], path);
+  if (args.length !== 2) {
+    throw invalidArgument(`Substrait ${path} like requires two arguments`);
+  }
+  return `(${args[0]} LIKE ${args[1]})`;
+}
+
+function renderSubstring(
+  fn: FunctionDetails,
+  args: readonly string[],
+  path: string,
+): string {
+  requireUrn(fn, [functionUrn.string], path);
+  if (args.length < 2 || args.length > 3) {
+    throw invalidArgument(
+      `Substrait ${path} substring requires two or three arguments`,
+    );
+  }
+  return `SUBSTRING(${args.join(', ')})`;
+}
+
+function renderDatePart(
+  fn: FunctionDetails,
+  args: readonly string[],
+  path: string,
+): string {
+  requireUrn(fn, [functionUrn.datetime], path);
+  const part = /^'(year|month|day|quarter|week|hour|minute)'$/iu.exec(
+    args[0] ?? '',
+  )?.[1];
+  if (args.length !== 2 || !part) {
+    unsupported(`${path} uses an unsupported date_part field`);
+  }
+  return `EXTRACT(${part.toUpperCase()} FROM ${args[1]})`;
+}
+
 const scalarRenderers: Readonly<Record<string, ScalarRenderer>> = {
   abs: renderArithmetic,
   add: renderArithmetic,
   and: renderBoolean,
   ceil: renderUnary,
   coalesce: renderCoalesce,
+  date_part: renderDatePart,
   divide: renderArithmetic,
   equal: renderComparison,
   floor: renderUnary,
@@ -302,6 +411,7 @@ const scalarRenderers: Readonly<Record<string, ScalarRenderer>> = {
   gte: renderComparison,
   is_not_null: renderNullCheck,
   is_null: renderNullCheck,
+  like: renderStringPredicate,
   lower: renderUnary,
   lt: renderComparison,
   lte: renderComparison,
@@ -310,18 +420,23 @@ const scalarRenderers: Readonly<Record<string, ScalarRenderer>> = {
   not: renderBoolean,
   not_equal: renderComparison,
   or: renderBoolean,
+  substring: renderSubstring,
   subtract: renderArithmetic,
   upper: renderUnary,
 };
 
-function renderCall(
+export function renderCall(
   reference: unknown,
   args: readonly string[],
   functions: FunctionMap,
   path: string,
   options?: unknown,
+  outputType?: unknown,
 ): string {
-  const fn = functionDetails(reference, functions, path);
+  const fn = dataFusionSignature(
+    functionDetails(reference, functions, path),
+    outputType,
+  );
   if (hasMeaningfulValue(options)) {
     unsupported(`${path} uses scalar function options`);
   }
@@ -332,152 +447,4 @@ function renderCall(
     );
   }
   return render(fn, args, path);
-}
-
-function renderLiteral(
-  literalType: unknown,
-  value: unknown,
-  path: string,
-): string {
-  switch (literalType) {
-    case 'boolean': {
-      if (typeof value === 'boolean') {
-        return value ? 'TRUE' : 'FALSE';
-      }
-      break;
-    }
-    case 'string': {
-      if (typeof value === 'string') {
-        return `'${value.replaceAll("'", "''")}'`;
-      }
-      break;
-    }
-    case 'i8':
-    case 'i16':
-    case 'i32':
-    case 'i64': {
-      if (typeof value === 'bigint') {
-        return value.toString();
-      }
-      if (typeof value === 'number' && Number.isSafeInteger(value)) {
-        return String(value);
-      }
-      break;
-    }
-    case 'fp32':
-    case 'fp64': {
-      if (typeof value === 'number' && Number.isFinite(value)) {
-        return String(value);
-      }
-      break;
-    }
-    case 'null':
-      return 'NULL';
-  }
-  throw invalidArgument(
-    `Substrait ${path} has an invalid or unsupported literal`,
-  );
-}
-
-export function renderProtoExpression(
-  rawExpression: unknown,
-  field: FieldSql,
-  functions: FunctionMap,
-  path: string,
-): string {
-  const expression = object(rawExpression, path);
-  const rex = object(expression.rexType, `${path}.rexType`);
-  if (rex.case === 'selection') {
-    return renderProtoSelection(rex.value, field, path);
-  }
-  if (rex.case === 'literal') {
-    const literal = object(rex.value, `${path}.literal`);
-    const type = object(literal.literalType, `${path}.literalType`);
-    return renderLiteral(type.case, type.value, path);
-  }
-  if (rex.case === 'scalarFunction') {
-    const call = object(rex.value, `${path}.scalarFunction`);
-    const args = array(call.arguments ?? [], `${path}.arguments`).map(
-      (rawArgument, position) => {
-        const argumentPath = `${path}.arguments[${position}]`;
-        const argument = object(rawArgument, argumentPath);
-        const argType = object(argument.argType, `${argumentPath}.argType`);
-        if (argType.case !== 'value') {
-          unsupported(`${path} uses a non-value function argument`);
-        }
-        return renderProtoExpression(
-          argType.value, field, functions, argumentPath,
-        );
-      },
-    );
-    return renderCall(
-      call.functionReference, args, functions, path, call.options,
-    );
-  }
-  unsupported(`${path} uses unsupported wire expression ${String(rex.case)}`);
-}
-
-function renderProtoSelection(
-  value: unknown,
-  field: FieldSql,
-  path: string,
-): string {
-  const selection = object(value, `${path}.selection`);
-  const root = object(selection.rootType, `${path}.rootType`);
-  const reference = object(selection.referenceType, `${path}.referenceType`);
-  if (root.case !== 'rootReference' || reference.case !== 'directReference') {
-    unsupported(`${path} uses a non-root or masked field reference`);
-  }
-  const segment = object(reference.value, `${path}.directReference`);
-  const fieldSegment = object(
-    segment.referenceType, `${path}.referenceSegment`,
-  );
-  if (fieldSegment.case !== 'structField') {
-    unsupported(`${path} uses a non-struct field reference`);
-  }
-  const structField = object(fieldSegment.value, `${path}.structField`);
-  if (structField.child !== undefined && structField.child !== null) {
-    unsupported(`${path} uses a nested field reference`);
-  }
-  return field(index(structField.field, `${path}.field`), path);
-}
-
-export function renderExpression(
-  rawExpression: unknown,
-  field: FieldSql,
-  functions: FunctionMap,
-  path: string,
-): string {
-  const expression = object(rawExpression, path);
-  const kind = expression.kind;
-  if (kind === 'field') {
-    return field(index(expression.index, `${path}.index`), path);
-  }
-  if (kind === 'literal') {
-    if (expression.literalType === 'null') {
-      return 'NULL';
-    }
-    return renderLiteral(expression.literalType, expression.value, path);
-  }
-  if (kind === 'scalar-function') {
-    const args = array(expression.arguments, `${path}.arguments`).map(
-      (argument, position) => renderExpression(
-        argument, field, functions, `${path}.arguments[${position}]`,
-      ),
-    );
-    return renderCall(
-      expression.functionReference, args, functions, path, expression.options,
-    );
-  }
-  if (kind === 'proto') {
-    return renderProtoExpression(expression.value, field, functions, path);
-  }
-  if (typeof kind === 'string' && kind.startsWith('wire:')) {
-    if (kind === 'wire:selection' || kind === 'wire:scalarFunction') {
-      return renderProtoExpression({ rexType: {
-        case: kind.slice('wire:'.length), value: expression.value,
-      } }, field, functions, path);
-    }
-  }
-  unsupported(`${path} uses unsupported expression ${String(kind)}`);
 }

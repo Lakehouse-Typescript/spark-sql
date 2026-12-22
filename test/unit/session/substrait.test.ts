@@ -1,10 +1,208 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  decimal,
   memorySource,
   SqlSession,
 } from '../../../src/index.ts';
 import type { SubstraitPlanLike } from '../../../src/index.ts';
+import { substraitPlanToSql } from '../../../src/substrait/plan-to-sql.ts';
+
+test('executes a DataFusion 56 plan with name-only functions and read projections', async () => {
+  const plan = JSON.parse(
+    readFileSync(
+      new URL('../../data/substrait/datafusion-56-plan.json', import.meta.url),
+      'utf8',
+    ),
+  ) as SubstraitPlanLike;
+  const db = new SqlSession().register(
+    'orders',
+    memorySource(
+      [
+        { name: 'id', type: 'bigint' },
+        { name: 'amount', type: 'double' },
+      ],
+      [
+        [1n, 10],
+        [2n, 20],
+        [3n, 30],
+      ],
+    ),
+  );
+  const result = await db.querySubstrait(plan);
+  assert.deepEqual(
+    result.columns.map(({ name }) => name),
+    ['id', 'doubled'],
+  );
+  assert.deepEqual(result.rows, [
+    [2n, 40],
+    [3n, 60],
+  ]);
+
+  await assert.rejects(
+    db.querySubstrait({
+      ...plan,
+      version: { major: 0, minor: 85, producer: 'other' },
+    } as SubstraitPlanLike),
+    { sqlCode: 'INVALID_ARGUMENT' },
+  );
+});
+
+test('executes DataFusion conditional and subquery expressions', async () => {
+  const db = new SqlSession()
+    .register(
+      'orders',
+      memorySource(
+        [
+          { name: 'id', type: 'bigint' },
+          { name: 'amount', type: 'double' },
+        ],
+        [
+          [1n, 10],
+          [2n, 20],
+          [3n, 30],
+        ],
+      ),
+    )
+    .register(
+      'items',
+      memorySource(
+        [
+          { name: 'id', type: 'bigint' },
+          { name: 'qty', type: 'bigint' },
+        ],
+        [
+          [1n, 1n],
+          [2n, 4n],
+          [2n, 7n],
+        ],
+      ),
+    );
+  const expected = {
+    conditional: [
+      [1n, 10n],
+      [2n, 20n],
+      [3n, 0n],
+    ],
+    correlated: [[2n]],
+    in: [[2n]],
+  };
+  for (const [name, rows] of Object.entries(expected)) {
+    const plan = JSON.parse(
+      readFileSync(
+        new URL(
+          `../../data/substrait/datafusion-56-${name}-plan.json`,
+          import.meta.url,
+        ),
+        'utf8',
+      ),
+    ) as SubstraitPlanLike;
+    assert.deepEqual((await db.querySubstrait(plan)).rows, rows, name);
+  }
+});
+
+test('rejects cyclic cross inputs', () => {
+  const read = {
+    kind: 'read',
+    tableNames: ['orders'],
+    schema: { fields: [{ name: 'id' }] },
+  };
+  const cross: { kind: string; left: unknown; right: unknown } = {
+    kind: 'cross',
+    left: read,
+    right: read,
+  };
+  cross.left = cross;
+  const plan: SubstraitPlanLike = {
+    relations: [{
+      kind: 'root',
+      names: ['id'],
+      input: { kind: 'filter', input: cross, condition: {} },
+    }],
+  };
+  assert.throws(() => substraitPlanToSql(plan), {
+    sqlCode: 'INVALID_ARGUMENT',
+  });
+});
+
+test('joins cross inputs using their filter predicates', async () => {
+  const read = (name: string, fields: string[]) => ({
+    kind: 'read',
+    tableNames: [name],
+    schema: { fields: fields.map((field) => ({ name: field })) },
+  });
+  const call = (functionReference: number, ...args: unknown[]) => ({
+    kind: 'scalar-function',
+    functionReference,
+    arguments: args,
+  });
+  const plan: SubstraitPlanLike = {
+    extensionUrns: [
+      ...extensionUrns,
+      {
+        extensionUrnAnchor: 3,
+        urn: 'extension:io.substrait:functions_boolean',
+      },
+    ],
+    extensions: [
+      extensionFunction(10, 1, 'equal:i32_i32'),
+      extensionFunction(11, 3, 'and:bool_bool'),
+    ],
+    relations: [
+      {
+        kind: 'root',
+        names: ['a', 'c', 'b', 'a_id'],
+        input: {
+          kind: 'filter',
+          input: {
+            kind: 'cross',
+            left: {
+              kind: 'cross',
+              left: read('a', ['id']),
+              right: read('c', ['b_id']),
+            },
+            right: read('b', ['id', 'a_id']),
+          },
+          condition: call(
+            11,
+            call(10, field(0), field(3)),
+            call(10, field(1), field(2)),
+          ),
+        },
+      },
+    ],
+  };
+  const sql = substraitPlanToSql(plan);
+  assert.equal((sql.match(/CROSS JOIN/g) ?? []).length, 2);
+  const db = new SqlSession()
+    .register('a', memorySource([{ name: 'id', type: 'integer' }], [[1], [2]]))
+    .register(
+      'b',
+      memorySource(
+        [
+          { name: 'id', type: 'integer' },
+          { name: 'a_id', type: 'integer' },
+        ],
+        [
+          [10, 1],
+          [20, 2],
+        ],
+      ),
+    )
+    .register(
+      'c',
+      memorySource([{ name: 'b_id', type: 'integer' }], [[10], [20]]),
+    );
+  const rows = (await db.querySubstrait(plan)).rows;
+  assert.deepEqual(
+    [...rows].sort((a, b) => Number(a[0]) - Number(b[0])),
+    [
+      [1, 10, 10, 1],
+      [2, 20, 20, 2],
+    ],
+  );
+});
 
 const extensionUrns = [
   { extensionUrnAnchor: 1, urn: 'extension:io.substrait:functions_comparison' },
@@ -538,6 +736,46 @@ test(
     assert.equal(result.columns[3]?.icebergType, 'float');
   },
 );
+
+test('DataFusion decimal averages truncate toward zero at the declared scale', async () => {
+  const db = new SqlSession().register('amounts', memorySource([
+    { name: 'positive', type: 'decimal' },
+    { name: 'negative', type: 'decimal' },
+  ], [
+    [decimal('1.00'), decimal('-1.00')],
+    [decimal('2.00'), decimal('-2.00')],
+    [decimal('2.00'), decimal('-2.00')],
+    [null, null],
+  ]));
+  const average = (column: number) => {
+    const measure = aggregateMeasure(30, column);
+    return { function: {
+      ...measure.function,
+      outputType: { kind: 'decimal', precision: 19, scale: 6 },
+    } };
+  };
+  const plan = {
+    version: { major: 0, minor: 85, patch: 0, producer: 'datafusion' },
+    extensions: [extensionFunction(30, 0xffff_ffff, 'avg')],
+    relations: [{ kind: 'root', names: ['positive', 'negative'], input: {
+      kind: 'aggregate',
+      input: { kind: 'read', tableNames: ['amounts'], schema: { fields: [
+        { name: 'positive' }, { name: 'negative' },
+      ] } },
+      groupings: [],
+      groupingExpressions: [],
+      measures: [average(0), average(1)],
+    } }],
+  };
+  const result = await db.querySubstrait(plan);
+  assert.deepEqual(result.rows, [[decimal('1.666666'), decimal('-1.666666')]]);
+  const ordinary = await db.query(
+    'SELECT AVG(positive), AVG(negative) FROM amounts',
+  );
+  assert.deepEqual(ordinary.rows, [[
+    decimal('1.666667'), decimal('-1.666667'),
+  ]]);
+});
 
 test(
   'Substrait average rejects integer widths the SQL engine cannot represent',

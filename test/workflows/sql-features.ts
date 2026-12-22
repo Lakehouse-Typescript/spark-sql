@@ -651,7 +651,7 @@ export const sqlFeatures: Workflow[] = [
           'INSERT INTO orders VALUES (1, $1, $2, $3), (2, NULL, NULL, NULL)',
           {
             parameters: [
-              { kind: 'struct', fields: { name: 'Ada' } },
+              { kind: 'struct', fields: { name: 'User01' } },
               {
                 kind: 'list',
                 elements: [
@@ -669,7 +669,7 @@ export const sqlFeatures: Workflow[] = [
             "attributes['channel'], attributes['missing']\n" +
             '          FROM orders o ORDER BY id',
           [
-            ['Ada', 'B', 'mobile', null],
+            ['User01', 'B', 'mobile', null],
             [null, null, null, null],
           ],
         );
@@ -707,7 +707,7 @@ export const sqlFeatures: Workflow[] = [
           db,
           'SELECT customer.name, items[0].qty FROM copied ORDER BY id',
           [
-            ['Ada', 2],
+            ['User01', 2],
             [null, null],
           ],
         );

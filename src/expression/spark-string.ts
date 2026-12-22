@@ -11,7 +11,7 @@ import { castInteger, isList, valueType } from '../values/values.ts';
 import type { SqlType, SqlValue } from '../values/values.ts';
 import { sparkTextTypes, sparkTextValue } from './spark-text.ts';
 import { sparkIntegerTypes } from './spark-scalar-types.ts';
-import { sliceCodePoints } from './string-code-points.ts';
+import { padCodePoints, sliceCodePoints } from './string-code-points.ts';
 
 const textOrList = new Set<SqlType>([...sparkTextTypes, 'list']);
 const titlecaseLetters = new Map<string, string>([
@@ -156,90 +156,6 @@ function position(input: string, needle: string): number {
     index++;
   }
   return index;
-}
-
-function codePointSize(input: string, maximum: number) {
-  let count = 0;
-  for (const _ of input) {
-    if (count === maximum) {
-      return { count, exhausted: false };
-    }
-    count++;
-  }
-  return { count, exhausted: true };
-}
-
-function prefixLength(input: string, count: number): number {
-  let length = 0;
-  let points = 0;
-  for (const point of input) {
-    if (points === count) {
-      break;
-    }
-    length += point.length;
-    points++;
-  }
-  return length;
-}
-
-function takeCodePoints(
-  input: string,
-  count: number,
-  maximum: number,
-  operator: string,
-) {
-  const points: string[] = [];
-  let length = 0;
-  for (const point of input) {
-    if (points.length === count) {
-      return { points, length, exhausted: false };
-    }
-    points.push(point);
-    length += point.length;
-    checkStringLength(length, maximum, operator);
-  }
-  return { points, length, exhausted: true };
-}
-
-function pad(
-  input: string,
-  length: number,
-  fill: string,
-  left: boolean,
-  maximum: number,
-  operator: string,
-) {
-  const target = Math.max(0, length);
-  const sourceSize = codePointSize(input, target);
-  if (!sourceSize.exhausted || sourceSize.count === target) {
-    checkStringLength(prefixLength(input, target), maximum, operator);
-    return takeCodePoints(input, target, maximum, operator).points.join('');
-  }
-  if (!fill) {
-    checkStringLength(input.length, maximum, operator);
-    return input;
-  }
-  const needed = target - sourceSize.count;
-  const paddingSize = codePointSize(fill, needed);
-  let padText: string;
-  if (!paddingSize.exhausted || paddingSize.count === needed) {
-    const paddingLength = prefixLength(fill, needed);
-    checkStringLength(
-      input.length + paddingLength, maximum, operator,
-    );
-    padText = takeCodePoints(fill, needed, maximum, operator).points.join('');
-  } else {
-    const repeat = Math.floor(needed / paddingSize.count);
-    const remainder = needed % paddingSize.count;
-    const tailLength = prefixLength(fill, remainder);
-    const padLength = repeat * fill.length + tailLength;
-    checkStringLength(input.length + padLength, maximum, operator);
-    const tail = takeCodePoints(fill, remainder, maximum, operator).points
-      .join('');
-    padText = fill.repeat(repeat) + tail;
-  }
-  checkStringLength(input.length + padText.length, maximum, operator);
-  return left ? padText + input : input + padText;
 }
 
 function splitPart(input: string, delimiter: string, index: number): string {
@@ -436,7 +352,7 @@ function stringTransformCall(
       );
       requireType(name, args.slice(2), sparkTextTypes, 'string padding');
       return strict('string', ([input, length, fill = ' ']) =>
-        pad(
+        padCodePoints(
           text(input, args[0], floatArguments?.[0]),
           integer(length),
           text(fill, args[2], floatArguments?.[2]),

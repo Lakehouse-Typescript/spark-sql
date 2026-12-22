@@ -18,6 +18,13 @@ export interface ExpressionContext {
   readonly referenceFieldTypes?: ReadonlyMap<Expr, IcebergFieldType>;
 }
 
+export interface ExpressionTypeReaders {
+  readonly typeOf: (expression: Expr, context: ExpressionContext) => SqlType;
+  readonly fieldTypeOf: (
+    expression: Expr, context: ExpressionContext,
+  ) => IcebergFieldType | undefined;
+}
+
 export interface SubqueryExpression {
   readonly type: SqlType;
   readonly fieldType?: IcebergFieldType | undefined;

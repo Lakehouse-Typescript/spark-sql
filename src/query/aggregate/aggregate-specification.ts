@@ -28,6 +28,7 @@ export type {
   VectorAggregate,
 } from './aggregate-specification-types.ts';
 import { aggregateKernel } from './aggregate-kernels.ts';
+import { bindApproximatePercentile } from './approximate-percentile.ts';
 import { statisticsArity } from './aggregate-statistics.ts';
 import { hashKey, keyPart, rowKey, truth } from '../../values/values.ts';
 import type { HashKey, SqlType } from '../../values/values.ts';
@@ -160,6 +161,15 @@ function validateNumericArguments(
     throw invalidArgument(`${label} expects a numeric or interval argument`);
   }
   if (
+    name === '__datafusion_avg' && input !== 'decimal' && input !== 'unknown'
+  ) {
+    throw invalidArgument(`${label} expects a decimal argument`);
+  }
+  if (name === 'percentile_approx' && !numeric(input) &&
+    !isIntervalType(input)) {
+    throw invalidArgument(`${label} expects a numeric or interval argument`);
+  }
+  if (
     name === 'approx_count_distinct' &&
     (input === 'file' || input === 'variant')
   ) {
@@ -216,12 +226,13 @@ function bindArguments(
 ) {
   const ordered = name === 'first' || name === 'last';
   const ranked = name === 'min_by' || name === 'max_by';
-  const width =
-    statisticsArity(name) ?? (ranked || name === 'regr_count' ? 2 : 1);
+  const width = statisticsArity(name) ??
+    (ranked || name === 'regr_count' || name === 'percentile_approx' ? 2 : 1);
   const { args } = call;
   if (
     args.length < width ||
-    (name !== 'count' && args.length > width + Number(ordered))
+    (name !== 'count' &&
+      args.length > width + Number(ordered || name === 'percentile_approx'))
   ) {
     throw invalidArgument(`Invalid arguments for ${label}`);
   }
@@ -229,7 +240,9 @@ function bindArguments(
   if (star && (name !== 'count' || call.distinct || args.length !== 1)) {
     throw invalidArgument(`Invalid ${label}(*)`);
   }
-  const operands = star ? [] : args.slice(0, ordered ? 1 : args.length);
+  const operands = star ? [] : args.slice(
+    0, ordered || name === 'percentile_approx' ? 1 : args.length,
+  );
   const types = operands.map((argument) => expressionType(argument, context));
   validateArgumentTypes(name, label, types);
   return { star, ordered, operands, input: types[0] ?? 'unknown' };
@@ -465,15 +478,18 @@ export function specification(
   const distinctEstimate = approximateDistinctEstimate(
     call, name, operands, context,
   );
-  const kernel = aggregateKernel(
-    name,
-    input,
-    nullTreatment(call, ordered, label, context),
-    input === 'decimal' && operands[0]
-      ? decimalExpressionType(operands[0], context)
-      : undefined,
-    distinctEstimate,
-  );
+  const ignoreNulls = nullTreatment(call, ordered, label, context);
+  const kernel = name === 'percentile_approx'
+    ? bindApproximatePercentile(call, context, label)
+    : aggregateKernel(
+        name,
+        input,
+        ignoreNulls,
+        input === 'decimal' && operands[0]
+          ? decimalExpressionType(operands[0], context)
+          : undefined,
+        distinctEstimate,
+      );
   const filter = aggregateFilter(call, label, context);
   const read: Evaluate[] = star
     ? [() => 1]
@@ -491,14 +507,6 @@ export function specification(
     addCount, kernel,
   );
   return aggregateOperations(
-    name,
-    distinct,
-    star,
-    read,
-    vector,
-    filter,
-    add,
-    distinctCount,
-    kernel,
+    name, distinct, star, read, vector, filter, add, distinctCount, kernel,
   );
 }

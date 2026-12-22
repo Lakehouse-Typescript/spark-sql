@@ -201,11 +201,13 @@ function decimalAggregateCallType(
     return inferDecimalType(argument, context, evaluateConstant);
   }
   if (
-    (name === 'sum' || name === 'avg') &&
+    (name === 'sum' || name === 'avg' || name === '__datafusion_avg') &&
     expressionType(argument, context) === 'decimal'
   ) {
     const input = inferDecimalType(argument, context, evaluateConstant);
-    return input && decimalAggregateType(name, input);
+    return input && decimalAggregateType(
+      name === '__datafusion_avg' ? 'avg' : name, input,
+    );
   }
   return defaultDecimalType(expression, context);
 }

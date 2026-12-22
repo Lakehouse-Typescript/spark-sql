@@ -104,6 +104,7 @@ interface DecimalSumState extends CountState {
 function decimalSumKernel(
   name: 'sum' | 'avg',
   input: DecimalType | undefined,
+  truncate = false,
 ): AggregateKernel<DecimalSumState> {
   const mean = name === 'avg';
   const sumPrecision = decimalAggregateType(
@@ -195,7 +196,7 @@ function decimalSumKernel(
         return null;
       }
       return finishDecimalAggregate(
-        name, decimal(BigInt(coefficient), scale), count, input,
+        name, decimal(BigInt(coefficient), scale), count, input, truncate,
       );
     },
   };
@@ -431,6 +432,8 @@ export function aggregateKernel(
       return eraseAggregateState(
         approximateDistinctKernel(precomputedDistinctEstimate),
       );
+    case '__datafusion_avg':
+      return eraseAggregateState(decimalSumKernel('avg', decimalInput, true));
     case 'sum':
     case 'avg':
       if (input === 'decimal') {

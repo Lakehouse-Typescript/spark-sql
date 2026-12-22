@@ -1,0 +1,187 @@
+{
+  "version": {
+    "major": 0,
+    "minor": 85,
+    "patch": 0,
+    "producer": "datafusion"
+  },
+  "relations": [
+    {
+      "kind": "root",
+      "input": {
+        "kind": "project",
+        "input": {
+          "kind": "filter",
+          "input": {
+            "kind": "wire:read",
+            "value": {
+              "$typeName": "substrait.ReadRel",
+              "readType": {
+                "case": "namedTable",
+                "value": {
+                  "$typeName": "substrait.ReadRel.NamedTable",
+                  "names": [
+                    "orders"
+                  ]
+                }
+              },
+              "baseSchema": {
+                "$typeName": "substrait.NamedStruct",
+                "names": [
+                  "id",
+                  "amount"
+                ],
+                "struct": {
+                  "$typeName": "substrait.Type.Struct",
+                  "types": [
+                    {
+                      "$typeName": "substrait.Type",
+                      "kind": {
+                        "case": "i64",
+                        "value": {
+                          "$typeName": "substrait.Type.I64",
+                          "typeVariationReference": 0,
+                          "nullability": 1
+                        }
+                      }
+                    },
+                    {
+                      "$typeName": "substrait.Type",
+                      "kind": {
+                        "case": "fp64",
+                        "value": {
+                          "$typeName": "substrait.Type.FP64",
+                          "typeVariationReference": 0,
+                          "nullability": 1
+                        }
+                      }
+                    }
+                  ],
+                  "typeVariationReference": 0,
+                  "nullability": 2
+                }
+              },
+              "projection": {
+                "$typeName": "substrait.Expression.MaskExpression",
+                "maintainSingularStruct": false,
+                "select": {
+                  "$typeName": "substrait.Expression.MaskExpression.StructSelect",
+                  "structItems": [
+                    {
+                      "$typeName": "substrait.Expression.MaskExpression.StructItem",
+                      "field": 0
+                    },
+                    {
+                      "$typeName": "substrait.Expression.MaskExpression.StructItem",
+                      "field": 1
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "condition": {
+            "kind": "scalar-function",
+            "functionReference": 1,
+            "arguments": [
+              {
+                "kind": "field",
+                "index": 1
+              },
+              {
+                "kind": "literal",
+                "literalType": "fp64",
+                "value": 10,
+                "nullable": false,
+                "typeVariationReference": 0
+              }
+            ],
+            "outputType": {
+              "kind": "bool",
+              "nullability": "nullable",
+              "typeVariationReference": 0
+            }
+          }
+        },
+        "expressions": [
+          {
+            "kind": "field",
+            "index": 0
+          },
+          {
+            "kind": "scalar-function",
+            "functionReference": 0,
+            "arguments": [
+              {
+                "kind": "field",
+                "index": 1
+              },
+              {
+                "kind": "literal",
+                "literalType": "fp64",
+                "value": 2,
+                "nullable": false,
+                "typeVariationReference": 0
+              }
+            ],
+            "outputType": {
+              "kind": "fp64",
+              "nullability": "nullable",
+              "typeVariationReference": 0
+            }
+          }
+        ],
+        "common": {
+          "$typeName": "substrait.RelCommon",
+          "emitKind": {
+            "case": "emit",
+            "value": {
+              "$typeName": "substrait.RelCommon.Emit",
+              "outputMapping": [
+                2,
+                3
+              ]
+            }
+          }
+        }
+      },
+      "names": [
+        "id",
+        "doubled"
+      ],
+      "detachedExpressions": [],
+      "detachedRels": []
+    }
+  ],
+  "extensionUrns": [],
+  "extensions": [
+    {
+      "$typeName": "substrait.extensions.SimpleExtensionDeclaration",
+      "mappingType": {
+        "case": "extensionFunction",
+        "value": {
+          "$typeName": "substrait.extensions.SimpleExtensionDeclaration.ExtensionFunction",
+          "extensionUrnReference": 4294967295,
+          "functionAnchor": 0,
+          "name": "multiply"
+        }
+      }
+    },
+    {
+      "$typeName": "substrait.extensions.SimpleExtensionDeclaration",
+      "mappingType": {
+        "case": "extensionFunction",
+        "value": {
+          "$typeName": "substrait.extensions.SimpleExtensionDeclaration.ExtensionFunction",
+          "extensionUrnReference": 4294967295,
+          "functionAnchor": 1,
+          "name": "gt"
+        }
+      }
+    }
+  ],
+  "expectedTypeUrls": [],
+  "parameterBindings": [],
+  "typeAliases": [],
+  "namedLambdas": []
+}

@@ -12,8 +12,8 @@ import {
 } from '../iceberg/scan/read-values.ts';
 import type { Expr, From } from '../parser/ast.ts';
 import type { IcebergNestedType } from '../table-source/source.ts';
-import type { SqlType,SqlRow } from '../values/values.ts';
-import { isList, isMap, truth } from '../values/values.ts';
+import type { SqlType, SqlRow } from '../values/values.ts';
+import { isList, isMap, isStruct, truth } from '../values/values.ts';
 import { profiled } from '../runtime/profile.ts';
 import { isLeftOnlyJoin } from '../query/join/join-type.ts';
 
@@ -42,6 +42,21 @@ function elementColumns(
   ];
 }
 
+function inlineColumns(
+  type: SqlType, nested?: IcebergNestedType,
+): ScopeColumn[] {
+  if (type !== 'list' && type !== 'unknown') {
+    throw invalidArgument('INLINE requires an array of structs');
+  }
+  const element = nested?.type === 'list'
+    ? icebergNestedType(nested.element)
+    : undefined;
+  if (element?.type !== 'struct') {
+    throw invalidArgument('INLINE requires an array with a known struct type');
+  }
+  return element.fields.map(icebergColumn);
+}
+
 export function unnestColumns(
   from: Unnest,
   input: readonly ScopeColumn[],
@@ -54,7 +69,15 @@ export function unnestColumns(
     throw invalidArgument('UNNEST requires a list or map');
   }
   const nested = icebergNestedType(expressionFieldType(from.value, context));
-  const columns = elementColumns(type, nested);
+  const columns = from.generator === 'inline'
+    ? inlineColumns(type, nested)
+    : elementColumns(type, nested);
+  if (from.generator === 'explode' || from.generator === 'posexplode') {
+    if (type !== 'map') {columns[0] = { ...columns[0]!, name: 'col' };}
+    if (from.generator === 'posexplode') {
+      columns.unshift({ name: 'pos', type: 'integer' });
+    }
+  }
   if (from.ordinality) {
     columns.push({ name: 'ordinality', type: 'bigint' });
   }
@@ -76,7 +99,7 @@ export function unnestRelation(
   subqueries?: ReadonlyMap<Expr, SubqueryExpression>,
   maxSequenceLength?: number,
 ): Relation {
-  const join = from.join?.type;
+  const join = from.outer ? 'LEFT JOIN' : from.join?.type;
   const leftOnly = isLeftOnlyJoin(join);
   if (
     join === 'RIGHT JOIN' ||
@@ -106,7 +129,15 @@ export function unnestRelation(
       columns: joinColumns, parameters, maxStringLength,
     });
   const nulls = appended.map(() => null);
-  const mapWidth = from.ordinality ? 3 : 2;
+  const mapWidth =
+    2 + Number(from.ordinality) + Number(from.generator === 'posexplode');
+  const context = { columns: input.columns, parameters, maxStringLength };
+  const inlineFields = from.generator === 'inline'
+    ? inlineColumns(
+        expressionType(from.value, context),
+        icebergNestedType(expressionFieldType(from.value, context)),
+      ).map(({ name }) => name)
+    : undefined;
   return profiled({
     columns,
     plan: { operator: 'Unnest', detail: join, inputs: [input.plan] },
@@ -128,15 +159,30 @@ export function unnestRelation(
             ? value.entries
             : (function* () {
                 for (const item of value.elements) {
-                  yield [item];
+                  if (inlineFields) {
+                    if (item === null) {yield inlineFields.map(() => null);}
+                    else if (isStruct(item)) {
+                      yield inlineFields.map(
+                        (name) => item.fields[name] ?? null,
+                      );
+                    }
+                    else {
+                      throw invalidArgument(
+                        'INLINE requires an array of structs',
+                      );
+                    }
+                  } else {yield [item];}
                 }
               })();
           let ordinal = 0n;
           for (const fields of output) {
             signal?.throwIfAborted();
-            const result = [...row, ...fields];
+            const result = from.generator === 'posexplode'
+              ? [...row, Number(ordinal), ...fields]
+              : [...row, ...fields];
+            ordinal++;
             if (from.ordinality) {
-              result.push(++ordinal);
+              result.push(ordinal);
             }
             if (test && truth(test(result)) !== true) {
               continue;

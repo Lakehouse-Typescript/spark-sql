@@ -42,6 +42,7 @@ import {
 } from './spark-scalar-types.ts';
 import { sequenceCall } from './spark-sequence.ts';
 import type { IcebergFieldType } from '../table-source/source.ts';
+import { sparkCollectionScalar } from './spark-collection-scalar.ts';
 
 const numericOrInterval = new Set<SqlType>([
   ...sparkNumericTypes,
@@ -408,6 +409,10 @@ export function sparkScalar(
   if (collection) {
     return collection;
   }
+  const collectionScalar = sparkCollectionScalar(
+    name, args, maxStringLength, maxSequenceLength, argumentNames,
+  );
+  if (collectionScalar) {return collectionScalar;}
   const dateCall = sparkDateScalar(name, args);
   if (dateCall) {
     return dateCall;
@@ -421,6 +426,21 @@ export function sparkScalar(
     case 'ceil':
     case 'ceiling':
       return floorCeilCall(name, args);
+    case 'sqrt':
+    case 'ln':
+    case 'exp':
+      arity(name, args, 1);
+      requireType(name, args, sparkNumericTypes, 'numeric');
+      return strict('double', ([value]) => {
+        const number = floating(requireValue(value, `Missing ${name} value`));
+        if (name === 'sqrt') {
+          return Math.sqrt(number);
+        }
+        if (name === 'ln') {
+          return number <= 0 ? null : Math.log(number);
+        }
+        return Math.exp(number);
+      });
     case 'pow':
     case 'power':
       arity(name, args, 2);

@@ -1,8 +1,9 @@
 import { invalidArgument } from '../shared/errors.ts';
+import { renderProtoExpression } from './expression-renderer.ts';
 import {
+  dataFusionSignature,
   functionDetails,
   functionUrn,
-  renderProtoExpression,
   requireUrn,
   type FunctionDetails,
 } from './expressions-to-sql.ts';
@@ -12,14 +13,12 @@ import {
   object,
   type FieldSql,
   type FunctionMap,
+  type WireRelationCompiler,
   type SqlRecord,
   unsupported,
 } from './plan-utils.ts';
 
-function validateAggregateFunction(
-  fn: FunctionDetails,
-  path: string,
-): void {
+function validateAggregateFunction(fn: FunctionDetails, path: string): void {
   if (!['avg', 'count', 'max', 'min', 'sum'].includes(fn.name)) {
     unsupported(`aggregate function ${fn.name} is not supported`);
   }
@@ -27,7 +26,9 @@ function validateAggregateFunction(
     requireUrn(fn, [functionUrn.aggregate], path);
   } else if (fn.name === 'min' || fn.name === 'max') {
     requireUrn(
-      fn, [functionUrn.arithmetic, functionUrn.arithmeticDecimal], path,
+      fn,
+      [functionUrn.arithmetic, functionUrn.arithmeticDecimal],
+      path,
     );
   } else {
     requireUrn(fn, [functionUrn.arithmetic], path);
@@ -37,6 +38,7 @@ function validateAggregateFunction(
 function aggregateInvocation(
   functionValue: SqlRecord,
   path: string,
+  dataFusion: boolean,
 ): number | undefined {
   if (
     hasMeaningfulValue(functionValue.options) ||
@@ -47,11 +49,13 @@ function aggregateInvocation(
   const invocation = functionValue.invocation;
   if (
     invocation !== undefined &&
-    invocation !== 0 && invocation !== 1 && invocation !== 2
+    invocation !== 0 &&
+    invocation !== 1 &&
+    invocation !== 2
   ) {
     unsupported(`${path} uses an unknown invocation mode`);
   }
-  if (functionValue.phase !== 3) {
+  if (functionValue.phase !== 3 && !(dataFusion && functionValue.phase === 0)) {
     unsupported(`${path} must use the initial-to-result aggregation phase`);
   }
   return typeof invocation === 'number' ? invocation : undefined;
@@ -62,6 +66,8 @@ function aggregateArguments(
   field: FieldSql,
   functions: FunctionMap,
   path: string,
+  outerFields: readonly FieldSql[],
+  compileSubquery: WireRelationCompiler | undefined,
 ): string[] {
   return array(functionValue.arguments ?? [], `${path}.arguments`).map(
     (rawArgument, position) => {
@@ -72,7 +78,12 @@ function aggregateArguments(
         unsupported(`${path} uses a non-value aggregate argument`);
       }
       return renderProtoExpression(
-        argType.value, field, functions, argumentPath,
+        argType.value,
+        field,
+        functions,
+        argumentPath,
+        outerFields,
+        compileSubquery,
       );
     },
   );
@@ -105,6 +116,10 @@ function renderAverage(
   distinct: string,
   path: string,
 ): string {
+  if (fn.signature === 'decimal' && fn.resultType) {
+    const average = fn.dataFusion ? '__datafusion_avg' : 'AVG';
+    return `CAST(${average}(${distinct}${argument}) AS ${fn.resultType})`;
+  }
   const prefix = `${path} average signature ${fn.signature || '(missing)'}`;
   const sum = `SUM(${distinct}${argument})`;
   const count = `COUNT(${distinct}${argument})`;
@@ -127,14 +142,26 @@ export function renderAggregateCall(
   field: FieldSql,
   functions: FunctionMap,
   path: string,
+  outerFields: readonly FieldSql[] = [],
+  compileSubquery?: WireRelationCompiler,
 ): string {
-  const fn = functionDetails(
-    functionValue.functionReference, functions, path,
+  const fn = dataFusionSignature(
+    functionDetails(functionValue.functionReference, functions, path),
+    functionValue.outputType,
   );
   validateAggregateFunction(fn, path);
-  const invocation = aggregateInvocation(functionValue, path);
+  const invocation = aggregateInvocation(
+    functionValue,
+    path,
+    fn.dataFusion === true,
+  );
   const args = aggregateArguments(
-    functionValue, field, functions, path,
+    functionValue,
+    field,
+    functions,
+    path,
+    outerFields,
+    compileSubquery,
   );
   validateAggregateArgumentCount(fn.name, args, invocation, path);
   const distinct = invocation === 2 ? 'DISTINCT ' : '';

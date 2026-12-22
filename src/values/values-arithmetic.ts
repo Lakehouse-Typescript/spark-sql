@@ -174,9 +174,14 @@ export function arithmeticCoercion(
   }
 }
 
-function roundedQuotient(numerator: bigint, denominator: bigint): bigint {
+function roundedQuotient(
+  numerator: bigint, denominator: bigint, truncate = false,
+): bigint {
   if (denominator === 0n) {
     throw new SqlError('DIVISION_BY_ZERO', 'Division by zero');
+  }
+  if (truncate) {
+    return numerator / denominator;
   }
   const remainder = numerator % denominator;
   const direction = numerator < 0n === denominator < 0n ? 1n : -1n;
@@ -191,12 +196,13 @@ export function decimalQuotient(
   left: Decimal,
   right: Decimal,
   type: DecimalType,
+  truncate = false,
 ): Decimal {
   const exponent = type.scale - left.scale + right.scale;
   const numerator = left.coefficient * power10(Math.max(0, exponent));
   const denominator = right.coefficient * power10(Math.max(0, -exponent));
   return decimalResult(
-    decimal(roundedQuotient(numerator, denominator), type.scale),
+    decimal(roundedQuotient(numerator, denominator, truncate), type.scale),
     type,
   );
 }
@@ -206,13 +212,14 @@ export function finishDecimalAggregate(
   sum: Decimal,
   count: bigint,
   input: DecimalType | undefined,
+  truncate = false,
 ): Decimal {
   const result = decimalAggregateType(
     name,
     input ?? { precision: maximumDecimalPrecision, scale: sum.scale },
   );
   return name === 'avg'
-    ? decimalQuotient(sum, decimal(count), result)
+    ? decimalQuotient(sum, decimal(count), result, truncate)
     : decimalResult(sum, result);
 }
 

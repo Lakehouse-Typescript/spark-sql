@@ -5,7 +5,8 @@ import {
   checkStringLength,
   defaultMaxStringLength,
 } from '../runtime/limits.ts';
-import type { Expr } from '../parser/ast.ts';
+import type { Expr, ExprCall } from '../parser/ast.ts';
+import { lambdaBindings } from '../parser/expression-children.ts';
 import type { ColumnVector } from '../table-source/source.ts';
 import { signed64Bits } from '../values/constants.ts';
 import type { SqlRow, SqlValue } from '../values/values.ts';
@@ -24,8 +25,10 @@ import {
   readFields,
 } from './expression-columns.ts';
 import {
-  expressionFieldType, expressionType,
+  expressionFieldType, expressionHigherOrderPlan, expressionType,
 } from './expression-types.ts';
+import { isHigherOrder } from './higher-order-types.ts';
+import { evaluateHigherOrder } from './higher-order-values.ts';
 import { requireBooleanType } from './expression-boolean-type.ts';
 import { inferDecimalType } from './expression-decimal-types.ts';
 import { isConstant } from './expression-tree.ts';
@@ -285,29 +288,86 @@ function bindExpressionValue<Input>(
         (operand) => expressionFieldType(operand, context) === 'float',
       );
     case 'call':
-      return bindCall(expression, compile, typeOf, bindings.empty, {
-        decimalTypeOf,
-        maxStringLength: context.maxStringLength,
-        maxSequenceLength: context.maxSequenceLength,
-        isConstant: (argument) => isConstant(argument, context),
-        fieldTypeOf: (argument) => {
-          if (typeOf(argument) === 'decimal') {
-            const type = decimalTypeOf(argument);
-            if (type) {
-              return `decimal(${type.precision},${type.scale})`;
-            }
-          }
-          return expressionFieldType(argument, context);
-        },
-        isFloat: (argument) =>
-          expressionFieldType(argument, context) === 'float',
-      });
+      return bindExpressionCall(
+        expression, context, bindings, compile, typeOf, decimalTypeOf,
+      );
     default:
       throw new SqlError(
         'UNSUPPORTED_FEATURE',
         `Unsupported SQL expression: ${expression.type}`,
       );
   }
+}
+
+function bindExpressionCall<Input>(
+  expression: ExprCall,
+  context: ExpressionContext,
+  bindings: ExpressionBindings<Input>,
+  compile: Compile<Input>,
+  typeOf: TypeOf,
+  decimalTypeOf: DecimalTypeOf,
+): Evaluate<Input> {
+  if (isHigherOrder(expression)) {
+    return bindHigherOrder(expression, context, bindings);
+  }
+  return bindCall(expression, compile, typeOf, bindings.empty, {
+    decimalTypeOf,
+    maxStringLength: context.maxStringLength,
+    maxSequenceLength: context.maxSequenceLength,
+    isConstant: (argument) => isConstant(argument, context),
+    fieldTypeOf: (argument) => {
+      if (typeOf(argument) === 'decimal') {
+        const type = decimalTypeOf(argument);
+        if (type) {
+          return `decimal(${type.precision},${type.scale})`;
+        }
+      }
+      return expressionFieldType(argument, context);
+    },
+    isFloat: (argument) =>
+      expressionFieldType(argument, context) === 'float',
+  });
+}
+
+function bindHigherOrder<Input>(
+  expression: ExprCall,
+  context: ExpressionContext,
+  bindings: ExpressionBindings<Input>,
+): Evaluate<Input> {
+  const plan = expressionHigherOrderPlan(expression, context);
+  type LambdaInput = { outer: Input; values: SqlRow };
+  const lambdas = plan.lambdas.map(({ expression: lambda, context: scope }) => {
+    const references = lambdaBindings(lambda);
+    const nested: ExpressionBindings<LambdaInput> = {
+      empty: { outer: bindings.empty, values: [] },
+      read: (access) => {
+        const read = bindings.read(access);
+        return ({ outer }) => read(outer);
+      },
+      override: (child) => {
+        const reference = child.type === 'ref'
+          ? references.get(child)
+          : undefined;
+        if (reference?.lambda === lambda) {
+          return ({ values }) =>
+            readFields(values[reference.index] ?? null, reference.path);
+        }
+        const outer = bindings.override?.(child);
+        return outer && (({ outer: row }) => outer(row));
+      },
+    };
+    return bindExpression(lambda.body, scope, nested);
+  });
+  const boundArguments = expression.args.map((argument) =>
+    argument.type === 'lambda'
+      ? undefined
+      : bindExpression(argument, context, bindings),
+  );
+  return (row) => evaluateHigherOrder(
+    expression.function.name,
+    (index) => boundArguments[index]?.(row) ?? null,
+    lambdas.map((lambda) => (values) => lambda({ outer: row, values })),
+  );
 }
 
 function numericValue(

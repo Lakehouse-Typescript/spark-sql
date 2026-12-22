@@ -1,8 +1,6 @@
 import type { Evaluate } from '../../expression/expression.ts';
 import type { JoinType } from '../../parser/ast.ts';
-import {
-  batchesFor, flattenBatches, forEachRow, transformBatches,
-} from '../../query-plan/plan.ts';
+import { flattenBatches, transformBatches } from '../../query-plan/plan.ts';
 import type {
   Relation,
   RowBatch,
@@ -10,20 +8,12 @@ import type {
   RuntimeFilters,
 } from '../../query-plan/plan.ts';
 import type { NamedJoinColumns } from './join-output.ts';
-import {
-  evaluatedJoinKey,
-  hasHashKeys,
-  joinKey,
-  joinValue,
-} from './join-keys.ts';
-import {
-  columnMatcher,
-  matchColumns,
-  matchesRows,
-} from './join-matching.ts';
+import { hasHashKeys, joinValue } from './join-keys.ts';
+import { columnMatcher, matchColumns, matchesRows } from './join-matching.ts';
 import { exactMatch, isMutableSqlRow } from './join-execution-match.ts';
 import {
-  factorizedAggregateGroups, factorizedAggregateRows,
+  factorizedAggregateGroups,
+  factorizedAggregateRows,
 } from './join-factorized-aggregate.ts';
 import {
   addBuildFilters,
@@ -33,7 +23,6 @@ import {
   smallIndexKeyCap,
 } from './join-runtime-filter.ts';
 import { requireValue } from '../../shared/require-value.ts';
-import { memoryEstimateBytes } from '../../runtime/memory-estimates.ts';
 import { isLeftOnlyJoin } from './join-type.ts';
 import {
   comparisonCoercion,
@@ -46,7 +35,13 @@ import {
   type SqlRow,
   type SqlValue,
 } from '../../values/values.ts';
-import { valueBytes, workingMemory } from '../../runtime/working-memory.ts';
+import {
+  automaticJoinSpill,
+  joinSpillLimit,
+  workingMemory,
+} from '../../runtime/working-memory.ts';
+import { buildIndex } from './join-build-index.ts';
+import { executeSpilledJoin } from './join-spill-execution.ts';
 import type { MemoryReservation } from '../../runtime/working-memory.ts';
 
 export interface JoinExecutionPlan {
@@ -125,12 +120,8 @@ function chooseInputs(
     probe: buildRight ? left : right,
     buildKeys: buildRight ? rightKeys : leftKeys,
     probeKeys: buildRight ? leftKeys : rightKeys,
-    buildKeyExpressions: buildRight
-      ? rightKeyExpressions
-      : leftKeyExpressions,
-    probeKeyExpressions: buildRight
-      ? leftKeyExpressions
-      : rightKeyExpressions,
+    buildKeyExpressions: buildRight ? rightKeyExpressions : leftKeyExpressions,
+    probeKeyExpressions: buildRight ? leftKeyExpressions : rightKeyExpressions,
     buildFilters: buildRight ? rightFilters : leftFilters,
     probeFilters: buildRight ? leftFilters : rightFilters,
     keepBuild: buildRight ? preserveRight : preserveLeft,
@@ -144,58 +135,10 @@ function chooseInputs(
 export interface JoinEntry {
   row: SqlRow;
   matched?: boolean;
+  key?: HashKey | null;
 }
 
 export type BuildIndex = ReadonlyMap<HashKey, JoinEntry | JoinEntry[]>;
-
-async function buildIndex(
-  plan: JoinExecutionPlan,
-  inputs: JoinInputPlan,
-  signal?: AbortSignal,
-  memory?: MemoryReservation,
-) {
-  const { build, buildKeys, buildFilters, keepBuild } = inputs;
-  const all: JoinEntry[] = [];
-  const index = new Map<HashKey, JoinEntry | JoinEntry[]>();
-  const hasKeys = hasHashKeys(plan.keys, plan.leftKeyExpressions);
-  function add(row: SqlRow): void {
-    let key: HashKey | null = null;
-    if (hasKeys) {
-      key = inputs.buildKeyExpressions
-        ? evaluatedJoinKey(
-            row,
-            inputs.buildKeyExpressions,
-            plan.expressionCoercions,
-            plan.keyNullsMatch,
-          )
-        : joinKey(row, buildKeys, plan.coercions);
-    }
-    if (hasKeys && key === null && !keepBuild) {
-      return;
-    }
-    memory?.row(row, memoryEstimateBytes.joinResultRow + valueBytes(key));
-    const entry = { row };
-    if (keepBuild || !hasKeys) {
-      all.push(entry);
-    }
-    if (key === null) {
-      return;
-    }
-    const bucket = index.get(key);
-    if (!bucket) {
-      index.set(key, entry);
-    } else if (Array.isArray(bucket)) {
-      bucket.push(entry);
-    } else {
-      index.set(key, [bucket, entry]);
-    }
-  }
-  const batches = batchesFor(build, signal, buildFilters);
-  await forEachRow(
-    () => build.rows(signal, buildFilters), batches, add, signal,
-  );
-  return { all, index };
-}
 
 export type JoinMatch = (
   row: SqlRow,
@@ -211,11 +154,7 @@ function matcher(plan: JoinExecutionPlan, inputs: JoinInputPlan): JoinMatch {
   if (!predicates.length && !named && !keepBuild) {
     return exactMatch(plan, inputs);
   }
-  if (
-    kept !== undefined &&
-    predicateSlots !== undefined &&
-    !named
-  ) {
+  if (kept !== undefined && predicateSlots !== undefined && !named) {
     const scratch = new Array<SqlValue>(
       left.columns.length + plan.right.columns.length,
     );
@@ -223,42 +162,42 @@ function matcher(plan: JoinExecutionPlan, inputs: JoinInputPlan): JoinMatch {
       const leftRow = buildRight ? row : entry.row;
       const rightRow = buildRight ? entry.row : row;
       for (const slot of predicateSlots) {
-        scratch[slot] = slot < left.columns.length
-          ? leftRow[slot] ?? null
-          : rightRow[slot - left.columns.length] ?? null;
+        scratch[slot] =
+          slot < left.columns.length
+            ? (leftRow[slot] ?? null)
+            : (rightRow[slot - left.columns.length] ?? null);
       }
-      if (!predicates.every(
-        (predicate) => truth(predicate(scratch)) === true,
-      )) {
+      if (
+        !predicates.every((predicate) => truth(predicate(scratch)) === true)
+      ) {
         return;
       }
       if (keepBuild) {
         entry.matched = true;
       }
-      if (
-        reuseProbeRow &&
-        buildRight &&
-        !keepBuild &&
-        isMutableSqlRow(row)
-      ) {
+      if (reuseProbeRow && buildRight && !keepBuild && isMutableSqlRow(row)) {
         const result = row;
         for (let index = 0; index < kept.length; index++) {
           const slot = requireValue(kept[index], 'Missing projected join slot');
-          result[index] = slot < left.columns.length
-            ? leftRow[slot] ?? null
-            : rightRow[slot - left.columns.length] ?? null;
+          result[index] =
+            slot < left.columns.length
+              ? (leftRow[slot] ?? null)
+              : (rightRow[slot - left.columns.length] ?? null);
         }
         result.length = kept.length;
         return result;
       }
-      return kept.map((slot) => slot < left.columns.length
-        ? leftRow[slot] ?? null
-        : rightRow[slot - left.columns.length] ?? null);
+      return kept.map((slot) =>
+        slot < left.columns.length
+          ? (leftRow[slot] ?? null)
+          : (rightRow[slot - left.columns.length] ?? null),
+      );
     };
   }
-  const scratch = plan.kept !== undefined || named
-    ? new Array<SqlValue>(left.columns.length + plan.right.columns.length)
-    : undefined;
+  const scratch =
+    plan.kept !== undefined || named
+      ? new Array<SqlValue>(left.columns.length + plan.right.columns.length)
+      : undefined;
   const joined = scratch
     ? (row: SqlRow, buildRow: SqlRow): SqlRow => {
         const leftRow = buildRight ? row : buildRow;
@@ -280,26 +219,24 @@ function matcher(plan: JoinExecutionPlan, inputs: JoinInputPlan): JoinMatch {
     }
     if (
       named &&
-      !named.pairs.every(
-        ([a, b]) => {
-          const leftValue = joinValue(output, a);
-          const rightValue = joinValue(output, left.columns.length + b);
-          const leftType = left.columns[a]?.type;
-          const rightType = plan.right.columns[b]?.type;
-          const type = comparisonCoercion([
-            !leftType || leftType === 'unknown'
-              ? valueType(leftValue)
-              : leftType,
-            !rightType || rightType === 'unknown'
-              ? valueType(rightValue)
-              : rightType,
-          ]);
-          return equal(
+      !named.pairs.every(([a, b]) => {
+        const leftValue = joinValue(output, a);
+        const rightValue = joinValue(output, left.columns.length + b);
+        const leftType = left.columns[a]?.type;
+        const rightType = plan.right.columns[b]?.type;
+        const type = comparisonCoercion([
+          !leftType || leftType === 'unknown' ? valueType(leftValue) : leftType,
+          !rightType || rightType === 'unknown'
+            ? valueType(rightValue)
+            : rightType,
+        ]);
+        return (
+          equal(
             type ? promoteValue(leftValue, type) : leftValue,
             type ? promoteValue(rightValue, type) : rightValue,
-          ) === true;
-        },
-      )
+          ) === true
+        );
+      })
     ) {
       return;
     }
@@ -334,7 +271,11 @@ async function prepare(
 ) {
   const inputs = chooseInputs(plan, filter);
   const { probe, keepProbe } = inputs;
-  const { all, index } = await buildIndex(plan, inputs, signal, memory);
+  const build = await buildIndex(plan, inputs, signal, memory);
+  if (build.kind === 'spill') {
+    return { ...inputs, ...build };
+  }
+  const { all, index } = build;
   const match = matcher(plan, inputs);
   const column = isLeftOnlyJoin(plan.type)
     ? undefined
@@ -353,15 +294,64 @@ async function prepare(
     addBuildFilters(inputs, index, memory);
   }
   return {
+    kind: 'memory' as const,
     ...inputs,
     column,
     index,
     match,
     matches: matchesRows(plan, inputs, all, index, match, signal),
     unmatched: () => unmatchedBuildRows(plan, inputs, all),
-    skipProbe: hasHashKeys(plan.keys, plan.leftKeyExpressions) &&
-      !keepProbe && index.size === 0,
+    skipProbe:
+      hasHashKeys(plan.keys, plan.leftKeyExpressions) &&
+      !keepProbe &&
+      index.size === 0,
   };
+}
+
+async function* memoryJoinBatches(
+  plan: JoinExecutionPlan,
+  prepared: Extract<Awaited<ReturnType<typeof prepare>>, { kind: 'memory' }>,
+  signal?: AbortSignal,
+): AsyncGenerator<RowBatch, void, unknown> {
+  const {
+    matches,
+    probe,
+    unmatched,
+    skipProbe,
+    probeFilters,
+    keepBuild,
+    buildRight,
+    probeKeys,
+    column,
+    index,
+    match,
+  } = prepared;
+  if (column !== undefined) {
+    const scan = requireValue(probe.columnBatches, 'Missing column scan');
+    const projectColumn = columnMatcher(
+      plan,
+      buildRight,
+      probe,
+      probeKeys[0],
+      keepBuild,
+    );
+    for await (const batch of scan.call(probe, signal, probeFilters)) {
+      yield matchColumns(column, batch, index, match, signal, projectColumn);
+    }
+  } else if (!skipProbe) {
+    const scan = requireValue(probe.batches, 'Missing batch scan');
+    const joined = transformBatches(
+      scan.call(probe, signal, probeFilters),
+      matches,
+      signal,
+    );
+    for await (const batch of joined) {
+      yield batch;
+    }
+  }
+  if (keepBuild) {
+    yield unmatched();
+  }
 }
 
 export function executeJoin(plan: JoinExecutionPlan) {
@@ -369,6 +359,14 @@ export function executeJoin(plan: JoinExecutionPlan) {
   const operator = hasHashKeys(plan.keys, plan.leftKeyExpressions)
     ? 'HashJoin'
     : 'NestedLoopJoin';
+  const spills = (signal?: AbortSignal) =>
+    operator === 'HashJoin' &&
+    joinSpillLimit(signal) !== undefined &&
+    !automaticJoinSpill(signal);
+  const spilled = (signal?: AbortSignal, filter?: RuntimeFilters) => {
+    const inputs = chooseInputs(plan, filter);
+    return executeSpilledJoin(plan, inputs, matcher(plan, inputs), signal);
+  };
   const leftOnly = isLeftOnlyJoin(plan.type);
   const factorizedRows = leftOnly ? undefined : factorizedAggregateRows(plan);
   const factorizedGroups = leftOnly
@@ -380,52 +378,24 @@ export function executeJoin(plan: JoinExecutionPlan) {
       signal?: AbortSignal,
       filter?: RuntimeFilters,
     ): AsyncGenerator<RowBatch, void, unknown> {
+      if (spills(signal)) {
+        yield spilled(signal, filter);
+        return;
+      }
       const memory = workingMemory(signal)?.reserve(operator);
       try {
-        const {
-          matches,
-          probe,
-          unmatched,
-          skipProbe,
-          probeFilters,
-          keepBuild,
-          buildRight,
-          probeKeys,
-          column,
-          index,
-          match,
-        } = await prepare(plan, signal, filter, memory);
-        if (column !== undefined) {
-          const scan = requireValue(probe.columnBatches, 'Missing column scan');
-          const projectColumn = columnMatcher(
+        const prepared = await prepare(plan, signal, filter, memory);
+        if (prepared.kind === 'spill') {
+          yield executeSpilledJoin(
             plan,
-            buildRight,
-            probe,
-            probeKeys[0],
-            keepBuild,
+            prepared,
+            matcher(plan, prepared),
+            signal,
+            prepared,
           );
-          for await (const batch of scan.call(probe, signal, probeFilters)) {
-            yield matchColumns(
-              column,
-              batch,
-              index,
-              match,
-              signal,
-              projectColumn,
-            );
-          }
-        } else if (!skipProbe) {
-          const scan = requireValue(probe.batches, 'Missing batch scan');
-          const joined = transformBatches(
-            scan.call(probe, signal, probeFilters), matches, signal,
-          );
-          for await (const batch of joined) {
-            yield batch;
-          }
+          return;
         }
-        if (keepBuild) {
-          yield unmatched();
-        }
+        yield* memoryJoinBatches(plan, prepared, signal);
       } finally {
         memory?.release();
       }
@@ -434,10 +404,24 @@ export function executeJoin(plan: JoinExecutionPlan) {
     signal?: AbortSignal,
     filter?: RuntimeFilters,
   ): AsyncGenerator<SqlRow, void, unknown> {
+    if (spills(signal)) {
+      yield* spilled(signal, filter);
+      return;
+    }
     const memory = workingMemory(signal)?.reserve(operator);
     try {
-      const { matches, probe, unmatched, skipProbe, probeFilters } =
-        await prepare(plan, signal, filter, memory);
+      const prepared = await prepare(plan, signal, filter, memory);
+      if (prepared.kind === 'spill') {
+        yield* executeSpilledJoin(
+          plan,
+          prepared,
+          matcher(plan, prepared),
+          signal,
+          prepared,
+        );
+        return;
+      }
+      const { matches, probe, unmatched, skipProbe, probeFilters } = prepared;
       if (!skipProbe) {
         for await (const row of probe.rows(signal, probeFilters)) {
           for await (const joined of matches([row])) {

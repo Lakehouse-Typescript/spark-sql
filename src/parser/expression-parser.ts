@@ -6,12 +6,15 @@ import type {
   UnaryOp,
 } from './ast.ts';
 import type { Token } from './tokenize.ts';
-import { TokenParser } from './token-parser.ts';
+import { LambdaParser } from './lambda-parser.ts';
 import { expressionPrecedence } from './expression-precedence.ts';
 import { maximumSqlExpressionChainLength } from './parser-limits.ts';
 import { expressionChildren } from './expression-children.ts';
 import { identifierKey } from './identifiers.ts';
 import { requireValue } from '../shared/require-value.ts';
+import {
+  maximumTimestampPrecision, microsecondPrecision,
+} from '../values/constants.ts';
 
 const precedence = {
   OR: expressionPrecedence.or,
@@ -63,7 +66,7 @@ const truthTests: readonly (keyof typeof affirmativeTests)[] = [
   'false',
 ];
 
-export abstract class ExpressionParser extends TokenParser {
+export abstract class ExpressionParser extends LambdaParser {
   #expressionDepths = new WeakMap<Expr, number>();
 
   #expressionDepth(expression: Expr): number {
@@ -283,6 +286,8 @@ export abstract class ExpressionParser extends TokenParser {
   }
 
   #prefix(): Expr {
+    const lambda = this.lambda();
+    if (lambda) {return lambda;}
     if (this.take('(')) {
       const value = this.startsQuery() ? this.query() : this.expression();
       this.expect(')');
@@ -394,14 +399,7 @@ export abstract class ExpressionParser extends TokenParser {
       };
     }
     if (this.take('exists')) {
-      this.expect('(');
-      const statement = this.query();
-      this.expect(')');
-      return {
-        type: 'call',
-        function: { name: 'exists' },
-        args: [statement],
-      };
+      return this.#existsExpression();
     }
     if (this.has('extract') && this.has('(', 1)) {
       this.position += 2;
@@ -419,6 +417,19 @@ export abstract class ExpressionParser extends TokenParser {
       this.position += 2;
       return this.trim();
     }
+  }
+
+  #existsExpression(): Expr {
+    this.expect('(');
+    const query = ['select', 'with', 'values'].some((word) => this.has(word));
+    let args: Expr[] = [];
+    if (query) {
+      args = [this.query()];
+    } else if (!this.has(')')) {
+      args = this.list(() => this.expression());
+    }
+    this.expect(')');
+    return { type: 'call', function: { name: 'exists' }, args };
   }
 
   #typedLiteral(token: Token): Expr | undefined {
@@ -461,8 +472,12 @@ export abstract class ExpressionParser extends TokenParser {
           type === 'timestamp' &&
           !explicitTypeZone &&
           /(?:[zZ]|[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/u.test(value);
+        const fraction = /:\d{1,2}\.(\d+)/u.exec(value)?.[1];
         const to = {
           name: zonedLiteral ? 'timestamptz' : target,
+          ...(fraction && fraction.length > microsecondPrecision
+            ? { modifiers: [maximumTimestampPrecision] }
+            : {}),
         };
         this.position++;
         return { type: 'cast', to, operand: { type: 'string', value } };

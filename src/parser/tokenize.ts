@@ -29,7 +29,7 @@ const word = /[\p{L}_][\p{L}\p{N}_$]*/uy;
 const number = /\d+l|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?(?:bd|d|f)?/iy;
 const parameter = /\$[0-9]+/y;
 const dollarQuote = /\$(?:[\p{L}_][\p{L}\p{N}_]*)?\$/uy;
-const doubleSymbols = new Set(['<=', '>=', '<>', '!=', '::', '=>', '||']);
+const doubleSymbols = new Set(['<=', '>=', '<>', '!=', '::', '=>', '||', '->']);
 const singleSymbols = '(),.;=<>+-*/%[]:';
 const stringEscapes: Readonly<Record<string, string>> = {
   b: '\b',

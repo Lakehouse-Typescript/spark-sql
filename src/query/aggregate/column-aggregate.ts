@@ -94,7 +94,7 @@ function prepareTotals(
       continue;
     }
     if (
-      (name !== 'sum' && name !== 'avg') ||
+      (name !== 'sum' && name !== 'avg' && name !== '__datafusion_avg') ||
       expressionType(argument, context) !== 'decimal'
     ) {
       return;
@@ -116,7 +116,7 @@ function prepareTotals(
       'Missing decimal aggregate total',
     );
     const inputType = decimalExpressionType(argument, context);
-    const mean = name === 'avg';
+    const mean = name === 'avg' || name === '__datafusion_avg';
     if (!mean) {
       total.sumType = decimalAggregateType(
         'sum', inputType ?? {
@@ -145,7 +145,8 @@ function prepareTotals(
         total.scale,
       );
       return finishDecimalAggregate(
-        name, sum, mean ? groupCount(group, index) : 0n, inputType,
+        mean ? 'avg' : 'sum', sum, mean ? groupCount(group, index) : 0n,
+        inputType, name === '__datafusion_avg',
       );
     });
   }

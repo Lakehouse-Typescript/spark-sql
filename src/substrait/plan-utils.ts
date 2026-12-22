@@ -21,10 +21,17 @@ export interface CompiledRelation {
 export interface ExtensionFunction {
   readonly name: string;
   readonly urn: string;
+  readonly dataFusion?: true;
 }
 
 export type FieldSql = (index: number, path: string) => string;
 export type FunctionMap = ReadonlyMap<number, ExtensionFunction>;
+export type WireRelationCompiler = (
+  relation: unknown,
+  functions: FunctionMap,
+  outerFields: readonly FieldSql[],
+  path: string,
+) => CompiledRelation;
 export type SqlRecord = Record<string, unknown>;
 
 function isSqlRecord(value: unknown): value is SqlRecord {
@@ -53,9 +60,7 @@ export function string(value: unknown, path: string): string {
 }
 
 export function index(value: unknown, path: string): number {
-  if (
-    typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0
-  ) {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
     throw invalidArgument(`Substrait ${path} must be a non-negative integer`);
   }
   return value;
@@ -71,8 +76,11 @@ export function quoteIdentifier(value: string): string {
 
 export function hasMeaningfulValue(value: unknown): boolean {
   if (
-    value === undefined || value === null || value === false ||
-    value === 0 || value === ''
+    value === undefined ||
+    value === null ||
+    value === false ||
+    value === 0 ||
+    value === ''
   ) {
     return false;
   }
@@ -82,8 +90,8 @@ export function hasMeaningfulValue(value: unknown): boolean {
   if (!isSqlRecord(value)) {
     return true;
   }
-  return Object.entries(value).some(([key, child]) =>
-    !key.startsWith('$') && hasMeaningfulValue(child),
+  return Object.entries(value).some(
+    ([key, child]) => !key.startsWith('$') && hasMeaningfulValue(child),
   );
 }
 
@@ -92,9 +100,11 @@ export function fieldFromAlias(alias: string, position: number): string {
 }
 
 export function projectedColumns(width: number, alias: string): string {
-  return Array.from({ length: width }, (_, position) =>
-    `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(
-      `__st_c${position}`,
-    )}`,
+  return Array.from(
+    { length: width },
+    (_, position) =>
+      `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(
+        `__st_c${position}`,
+      )}`,
   ).join(', ');
 }

@@ -201,6 +201,9 @@ export abstract class TokenParser {
   }
 
   protected sourceAlias(): Name | undefined {
+    if (this.has('pivot') && this.has('(', 1)) {
+      return;
+    }
     const joinStarts = [
       ['join'],
       ['inner', 'join'],

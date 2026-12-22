@@ -1,0 +1,222 @@
+{
+  "version": {
+    "major": 0,
+    "minor": 85,
+    "patch": 0,
+    "producer": "datafusion"
+  },
+  "relations": [
+    {
+      "kind": "root",
+      "input": {
+        "kind": "project",
+        "input": {
+          "kind": "read",
+          "tableNames": [
+            "orders"
+          ],
+          "schema": {
+            "names": [
+              "id",
+              "amount"
+            ],
+            "structPresent": true,
+            "fields": [
+              {
+                "name": "id",
+                "type": {
+                  "kind": "i64",
+                  "nullability": "nullable",
+                  "typeVariationReference": 0
+                }
+              },
+              {
+                "name": "amount",
+                "type": {
+                  "kind": "fp64",
+                  "nullability": "nullable",
+                  "typeVariationReference": 0
+                }
+              }
+            ]
+          }
+        },
+        "expressions": [
+          {
+            "kind": "field",
+            "index": 0
+          },
+          {
+            "kind": "wire:ifThen",
+            "value": {
+              "$typeName": "substrait.Expression.IfThen",
+              "ifs": [
+                {
+                  "$typeName": "substrait.Expression.IfThen.IfClause",
+                  "if": {
+                    "$typeName": "substrait.Expression",
+                    "rexType": {
+                      "case": "singularOrList",
+                      "value": {
+                        "$typeName": "substrait.Expression.SingularOrList",
+                        "options": [
+                          {
+                            "$typeName": "substrait.Expression",
+                            "rexType": {
+                              "case": "literal",
+                              "value": {
+                                "$typeName": "substrait.Expression.Literal",
+                                "literalType": {
+                                  "case": "i64",
+                                  "value": 1
+                                },
+                                "nullable": false,
+                                "typeVariationReference": 0
+                              }
+                            }
+                          },
+                          {
+                            "$typeName": "substrait.Expression",
+                            "rexType": {
+                              "case": "literal",
+                              "value": {
+                                "$typeName": "substrait.Expression.Literal",
+                                "literalType": {
+                                  "case": "i64",
+                                  "value": 2
+                                },
+                                "nullable": false,
+                                "typeVariationReference": 0
+                              }
+                            }
+                          }
+                        ],
+                        "value": {
+                          "$typeName": "substrait.Expression",
+                          "rexType": {
+                            "case": "selection",
+                            "value": {
+                              "$typeName": "substrait.Expression.FieldReference",
+                              "referenceType": {
+                                "case": "directReference",
+                                "value": {
+                                  "$typeName": "substrait.Expression.ReferenceSegment",
+                                  "referenceType": {
+                                    "case": "structField",
+                                    "value": {
+                                      "$typeName": "substrait.Expression.ReferenceSegment.StructField",
+                                      "field": 0
+                                    }
+                                  }
+                                }
+                              },
+                              "rootType": {
+                                "case": "rootReference",
+                                "value": {
+                                  "$typeName": "substrait.Expression.FieldReference.RootReference"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  "then": {
+                    "$typeName": "substrait.Expression",
+                    "rexType": {
+                      "case": "cast",
+                      "value": {
+                        "$typeName": "substrait.Expression.Cast",
+                        "failureBehavior": 2,
+                        "type": {
+                          "$typeName": "substrait.Type",
+                          "kind": {
+                            "case": "i64",
+                            "value": {
+                              "$typeName": "substrait.Type.I64",
+                              "typeVariationReference": 0,
+                              "nullability": 1
+                            }
+                          }
+                        },
+                        "input": {
+                          "$typeName": "substrait.Expression",
+                          "rexType": {
+                            "case": "selection",
+                            "value": {
+                              "$typeName": "substrait.Expression.FieldReference",
+                              "referenceType": {
+                                "case": "directReference",
+                                "value": {
+                                  "$typeName": "substrait.Expression.ReferenceSegment",
+                                  "referenceType": {
+                                    "case": "structField",
+                                    "value": {
+                                      "$typeName": "substrait.Expression.ReferenceSegment.StructField",
+                                      "field": 1
+                                    }
+                                  }
+                                }
+                              },
+                              "rootType": {
+                                "case": "rootReference",
+                                "value": {
+                                  "$typeName": "substrait.Expression.FieldReference.RootReference"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              ],
+              "else": {
+                "$typeName": "substrait.Expression",
+                "rexType": {
+                  "case": "literal",
+                  "value": {
+                    "$typeName": "substrait.Expression.Literal",
+                    "literalType": {
+                      "case": "i64",
+                      "value": 0
+                    },
+                    "nullable": false,
+                    "typeVariationReference": 0
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "common": {
+          "$typeName": "substrait.RelCommon",
+          "emitKind": {
+            "case": "emit",
+            "value": {
+              "$typeName": "substrait.RelCommon.Emit",
+              "outputMapping": [
+                2,
+                3
+              ]
+            }
+          }
+        }
+      },
+      "names": [
+        "id",
+        "result"
+      ],
+      "detachedExpressions": [],
+      "detachedRels": []
+    }
+  ],
+  "extensionUrns": [],
+  "extensions": [],
+  "expectedTypeUrls": [],
+  "parameterBindings": [],
+  "typeAliases": [],
+  "namedLambdas": []
+}

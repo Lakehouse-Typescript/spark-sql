@@ -5,6 +5,7 @@ import type { Expr, ExprCall, SelectFromStatement } from '../parser/ast.ts';
 import {
   expressionChildren,
   expressionReferences,
+  lambdaBindings,
   windowExpressions,
 } from '../parser/expression-children.ts';
 import { aggregateName } from '../query/aggregate/aggregate-functions.ts';
@@ -94,8 +95,15 @@ export function expressionKey(
   expression: Expr,
   columns: readonly ScopeColumn[],
 ): string {
+  const bindings = lambdaBindings(expression);
   return JSON.stringify(expression, (_key, value: Expr | undefined) => {
     if (value?.type === 'ref' && value.name !== '*') {
+      const binding = bindings.get(value);
+      if (binding) {
+        return {
+          scope: binding.scope, parameter: binding.index, path: binding.path,
+        };
+      }
       if (value.dateFallback && !findColumnAccess(columns, value)) {
         return { date: value.dateFallback };
       }

@@ -1,9 +1,11 @@
 import type {
   Expr,
   ExprCall,
+  ExprLambda,
   ExprRef,
   WindowSpecification,
 } from './ast.ts';
+import { identifierKey } from './identifiers.ts';
 
 export function windowExpressions(
   specification?: WindowSpecification,
@@ -70,20 +72,78 @@ export function expressionChildren(expression: Expr): readonly Expr[] {
       ];
     case 'call':
       return callExpressionChildren(expression);
+    case 'lambda':
+      return [expression.body];
     default:
       return [];
   }
 }
 
-export function expressionReferences(expression: Expr): ExprRef[] {
-  const references: ExprRef[] = [];
+export interface LambdaBinding {
+  readonly lambda: ExprLambda;
+  readonly scope: number;
+  readonly index: number;
+  readonly path: readonly string[];
+}
+
+function referenceParts(reference: ExprRef): readonly string[] {
+  const table = reference.table;
+  return table
+    ? [...(table.path ?? (table.schema === undefined ? [] : [table.schema])),
+        table.name, reference.name]
+    : [reference.name];
+}
+
+function visitReferences(
+  expression: Expr,
+  visitReference: (reference: ExprRef, binding?: LambdaBinding) => void,
+): void {
+  const scopes: ExprLambda[] = [];
+  const scopeIds = new Map<ExprLambda, number>();
   function visit(current: Expr): void {
     if (current.type === 'ref') {
-      references.push(current);
+      const [root, ...path] = referenceParts(current);
+      for (let scope = scopes.length - 1; scope >= 0; scope--) {
+        const lambda = scopes[scope]!;
+        const index = lambda.parameters.findIndex((name) =>
+          identifierKey(name) === identifierKey(root!),
+        );
+        if (index !== -1) {
+          visitReference(current, {
+            lambda, scope: scopeIds.get(lambda)!, index, path,
+          });
+          return;
+        }
+      }
+      visitReference(current);
+      return;
+    }
+    if (current.type === 'lambda') {
+      scopeIds.set(current, scopeIds.size);
+      scopes.push(current);
+      visit(current.body);
+      scopes.pop();
       return;
     }
     expressionChildren(current).forEach(visit);
   }
   visit(expression);
+}
+
+export function lambdaBindings(
+  expression: Expr,
+): ReadonlyMap<ExprRef, LambdaBinding> {
+  const bindings = new Map<ExprRef, LambdaBinding>();
+  visitReferences(expression, (reference, binding) => {
+    if (binding) {bindings.set(reference, binding);}
+  });
+  return bindings;
+}
+
+export function expressionReferences(expression: Expr): ExprRef[] {
+  const references: ExprRef[] = [];
+  visitReferences(expression, (reference, binding) => {
+    if (!binding) {references.push(reference);}
+  });
   return references;
 }

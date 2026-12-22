@@ -53,6 +53,10 @@ const castTypes = new Map<string, SqlType>([
   ['boolean', 'boolean'],
   ['timestamp', 'timestamp'],
   ['timestamptz', 'timestamptz'],
+  ['tinyint', 'integer'],
+  ['byte', 'integer'],
+  ['smallint', 'integer'],
+  ['short', 'integer'],
   ['int', 'integer'],
   ['integer', 'integer'],
   ['bigint', 'bigint'],
@@ -276,7 +280,7 @@ function castIntegerTarget(
   value: Exclude<SqlValue, null>,
   bits: number,
 ): SqlValue {
-  const asNumber = bits === signed32Bits;
+  const asNumber = bits <= signed32Bits;
   if (isTimestamp(value)) {
     const result = signedInteger(timestampSeconds(value), bits);
     return asNumber ? Number(result) : result;
@@ -333,6 +337,12 @@ export function cast(
     case 'decimal':
     case 'numeric':
       return castDecimal(value, modifiers);
+    case 'tinyint':
+    case 'byte':
+      return castIntegerTarget(value, 8);
+    case 'smallint':
+    case 'short':
+      return castIntegerTarget(value, 16);
     case 'bigint':
     case 'int':
     case 'integer':

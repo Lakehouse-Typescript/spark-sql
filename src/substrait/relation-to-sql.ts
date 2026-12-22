@@ -1,93 +1,65 @@
 import { invalidArgument } from '../shared/errors.ts';
 import { renderAggregateCall } from './aggregates-to-sql.ts';
-import { renderExpression } from './expressions-to-sql.ts';
+import { renderExpression } from './expression-renderer.ts';
+import { buildCrossFilter } from './cross-filter.ts';
+import { compileFlatSubquery } from './flat-subquery.ts';
+import {
+  applyEmit,
+  compileRead,
+  compileWireRead,
+  inputField,
+  relationMetadata,
+} from './relation-inputs.ts';
+import type { CompilerContext } from './relation-compiler-types.ts';
+import { compileFetch, compileSort } from './relation-ordering.ts';
+import { wireRelationNode } from './wire-relation.ts';
 import {
   array,
   fieldFromAlias,
-  hasMeaningfulValue,
   index,
   object,
   projectedColumns,
   quoteIdentifier,
-  string,
   type CompiledRelation,
   type FunctionMap,
+  type FieldSql,
   type SqlRecord,
   unsupported,
 } from './plan-utils.ts';
-
-interface CompilerContext {
-  readonly functions: FunctionMap;
-  readonly active: Set<object>;
-}
-
-function relationMetadata(node: SqlRecord, path: string): void {
-  if (hasMeaningfulValue(node.advancedExtension)) {
-    unsupported(`${path}.advancedExtension is not supported`);
-  }
-  if (hasMeaningfulValue(node.common)) {
-    unsupported(`${path}.common metadata is not supported`);
-  }
-}
-
-function inputField(width: number, alias: string) {
-  return (column: number, path: string): string => {
-    if (column >= width) {
-      throw invalidArgument(
-        `Substrait ${path} references field ${column} outside the input`,
-      );
-    }
-    return fieldFromAlias(alias, column);
-  };
-}
-
-function compileRead(node: SqlRecord, path: string): CompiledRelation {
-  const names = array(node.tableNames, `${path}.tableNames`).map(
-    (part, position) => string(part, `${path}.tableNames[${position}]`),
-  );
-  if (names.length === 0) {
-    throw invalidArgument(`Substrait ${path}.tableNames cannot be empty`);
-  }
-  if (hasMeaningfulValue(node.tableAdvancedExtension)) {
-    unsupported(`${path}.tableAdvancedExtension is not supported`);
-  }
-  const schema = object(node.schema, `${path}.schema`);
-  const fields = array(schema.fields, `${path}.schema.fields`).map(
-    (rawField, position) => {
-      const fieldPath = `${path}.schema.fields[${position}]`;
-      const schemaField = object(rawField, fieldPath);
-      return string(schemaField.name, `${fieldPath}.name`);
-    },
-  );
-  if (fields.length === 0) {
-    throw invalidArgument(`Substrait ${path}.schema.fields cannot be empty`);
-  }
-  const source = '__st_source';
-  const columns = fields.map((name, position) => {
-    const field = `${quoteIdentifier(source)}.${quoteIdentifier(name)}`;
-    const output = quoteIdentifier(`__st_c${position}`);
-    return `${field} AS ${output}`;
-  }).join(', ');
-  const table = names.map(quoteIdentifier).join('.');
-  return {
-    width: fields.length,
-    sql: `SELECT ${columns}
-      FROM ${table} AS ${quoteIdentifier(source)}`,
-  };
-}
 
 function compileFilter(
   node: SqlRecord,
   context: CompilerContext,
   path: string,
 ): CompiledRelation {
+  const cross = buildCrossFilter(
+    node,
+    context,
+    path,
+    compileRelation,
+    compileSubstraitWireRelation,
+  );
+  if (cross) {
+    const columns = cross.fields.map(
+      (sql, i) => `${sql} AS ${quoteIdentifier(`__st_c${i}`)}`,
+    );
+    const where = cross.where.length
+      ? ` WHERE ${cross.where.map((sql) => `(${sql})`).join(' AND ')}`
+      : '';
+    return {
+      width: columns.length,
+      sql: `SELECT ${columns.join(', ')} FROM ${cross.from}${where}`,
+    };
+  }
   const input = compileRelation(node.input, context, `${path}.input`);
-  const alias = '__st_filter';
+  const alias = context.prefix + 'filter';
   const condition = renderExpression(
     node.condition,
     inputField(input.width, alias),
     context.functions,
     `${path}.condition`,
+    context.outerFields,
+    compileSubstraitWireRelation,
   );
   return {
     width: input.width,
@@ -103,16 +75,18 @@ function compileProject(
   path: string,
 ): CompiledRelation {
   const input = compileRelation(node.input, context, `${path}.input`);
-  const alias = '__st_project';
+  const alias = context.prefix + 'project';
   const expressions = array(node.expressions, `${path}.expressions`);
   if (expressions.length === 0) {
     throw invalidArgument(`Substrait ${path}.expressions cannot be empty`);
   }
   const columns = [
-    ...Array.from({ length: input.width }, (_, position) =>
-      `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(
-        `__st_c${position}`,
-      )}`,
+    ...Array.from(
+      { length: input.width },
+      (_, position) =>
+        `${fieldFromAlias(alias, position)} AS ${quoteIdentifier(
+          `__st_c${position}`,
+        )}`,
     ),
     ...expressions.map((expression, position) => {
       const sql = renderExpression(
@@ -120,10 +94,10 @@ function compileProject(
         inputField(input.width, alias),
         context.functions,
         `${path}.expressions[${position}]`,
+        context.outerFields,
+        compileSubstraitWireRelation,
       );
-      return `${sql} AS ${quoteIdentifier(
-        `__st_c${input.width + position}`,
-      )}`;
+      return `${sql} AS ${quoteIdentifier(`__st_c${input.width + position}`)}`;
     }),
   ].join(', ');
   return {
@@ -173,8 +147,8 @@ function compileJoin(
 ): CompiledRelation {
   const left = compileRelation(node.left, context, `${path}.left`);
   const right = compileRelation(node.right, context, `${path}.right`);
-  const leftAlias = '__st_left';
-  const rightAlias = '__st_right';
+  const leftAlias = context.prefix + 'left';
+  const rightAlias = context.prefix + 'right';
   const width = left.width + right.width;
   const leftOnly =
     node.joinType === 'left-semi' || node.joinType === 'left-anti';
@@ -201,6 +175,8 @@ function compileJoin(
       joinedField(left.width, width, leftAlias, rightAlias),
       context.functions,
       `${path}.condition`,
+      context.outerFields,
+      compileSubstraitWireRelation,
     );
     suffix = ` ON ${condition}`;
   }
@@ -213,6 +189,8 @@ function compileJoin(
       postJoinField,
       context.functions,
       `${path}.postJoinFilter`,
+      context.outerFields,
+      compileSubstraitWireRelation,
     );
     suffix += ` WHERE ${condition}`;
   }
@@ -229,15 +207,16 @@ function compileAggregate(
 ): CompiledRelation {
   const input = compileRelation(node.input, context, `${path}.input`);
   const groupExpressions = array(
-    node.groupingExpressions ?? [], `${path}.groupingExpressions`,
+    node.groupingExpressions ?? [],
+    `${path}.groupingExpressions`,
   );
   const groupings = array(node.groupings ?? [], `${path}.groupings`);
   if (groupings.length > 1) {
     unsupported(`${path} uses multiple grouping sets`);
   }
-  const grouping = groupings.length === 0
-    ? [] : array(groupings[0], `${path}.groupings[0]`);
-  const alias = '__st_aggregate';
+  const grouping =
+    groupings.length === 0 ? [] : array(groupings[0], `${path}.groupings[0]`);
+  const alias = context.prefix + 'aggregate';
   const field = inputField(input.width, alias);
   const keys = grouping.map((rawReference, position) => {
     const reference = index(rawReference, `${path}.groupings[0][${position}]`);
@@ -252,6 +231,8 @@ function compileAggregate(
       field,
       context.functions,
       `${path}.groupingExpressions[${reference}]`,
+      context.outerFields,
+      compileSubstraitWireRelation,
     );
   });
   const measures = array(node.measures, `${path}.measures`);
@@ -261,19 +242,23 @@ function compileAggregate(
     );
   }
   const outputs = [
-    ...keys.map((expression, position) =>
-      `${expression} AS ${quoteIdentifier(`__st_c${position}`)}`,
+    ...keys.map(
+      (expression, position) =>
+        `${expression} AS ${quoteIdentifier(`__st_c${position}`)}`,
     ),
     ...measures.map((rawMeasure, position) => {
       const measure = object(rawMeasure, `${path}.measures[${position}]`);
       const fn = object(
-        measure.function, `${path}.measures[${position}].function`,
+        measure.function,
+        `${path}.measures[${position}].function`,
       );
       let sql = renderAggregateCall(
         fn,
         field,
         context.functions,
         `${path}.measures[${position}]`,
+        context.outerFields,
+        compileSubstraitWireRelation,
       );
       if (measure.filter !== undefined && measure.filter !== null) {
         sql += ` FILTER (WHERE ${renderExpression(
@@ -281,6 +266,8 @@ function compileAggregate(
           field,
           context.functions,
           `${path}.measures[${position}].filter`,
+          context.outerFields,
+          compileSubstraitWireRelation,
         )})`;
       }
       return `${sql} AS ${quoteIdentifier(`__st_c${keys.length + position}`)}`;
@@ -291,107 +278,6 @@ function compileAggregate(
     width: outputs.length,
     sql: `SELECT ${outputs.join(', ')}
       FROM (${input.sql}) AS ${quoteIdentifier(alias)}${groupBy}`,
-  };
-}
-
-function compileSort(
-  node: SqlRecord,
-  context: CompilerContext,
-  path: string,
-): CompiledRelation {
-  const input = compileRelation(node.input, context, `${path}.input`);
-  const alias = '__st_sort';
-  const sorts = array(node.sorts, `${path}.sorts`).map((rawSort, position) => {
-    const sortField = object(rawSort, `${path}.sorts[${position}]`);
-    const expression = renderExpression(
-      sortField.expression,
-      inputField(input.width, alias),
-      context.functions,
-      `${path}.sorts[${position}].expression`,
-    );
-    const ordering: Readonly<Record<string, string>> = {
-      'ascending-null-first': 'ASC NULLS FIRST',
-      'ascending-null-last': 'ASC NULLS LAST',
-      'descending-null-first': 'DESC NULLS FIRST',
-      'descending-null-last': 'DESC NULLS LAST',
-      unspecified: 'ASC NULLS FIRST',
-    };
-    const direction = sortField.direction;
-    const order = typeof direction === 'string'
-      ? ordering[direction] : undefined;
-    if (!order) {
-      unsupported(`sort direction ${String(direction)} is not supported`);
-    }
-    return `${expression} ${order}`;
-  });
-  const suffix = sorts.length > 0 ? ` ORDER BY ${sorts.join(', ')}` : '';
-  return {
-    width: input.width,
-    sql: `SELECT ${projectedColumns(input.width, alias)}
-      FROM (${input.sql}) AS ${quoteIdentifier(alias)}${suffix}`,
-  };
-}
-
-function renderLimit(
-  value: unknown,
-  path: string,
-  nullFallback: string | undefined,
-): string | undefined {
-  const expression = object(value, path);
-  if (expression.kind === 'literal' && expression.literalType === 'null') {
-    return nullFallback;
-  }
-  if (expression.kind !== 'literal') {
-    unsupported(`${path} must be an integer literal`);
-  }
-  const type = expression.literalType;
-  if (type !== 'i8' && type !== 'i16' && type !== 'i32' && type !== 'i64') {
-    throw invalidArgument(`Substrait ${path} must be an integer literal`);
-  }
-  let rendered: string | undefined;
-  if (typeof expression.value === 'bigint') {
-    rendered = expression.value.toString();
-  } else if (
-    typeof expression.value === 'number' &&
-    Number.isSafeInteger(expression.value)
-  ) {
-    rendered = String(expression.value);
-  }
-  if (rendered === undefined) {
-    throw invalidArgument(`Substrait ${path} has an invalid integer literal`);
-  }
-  if (BigInt(rendered) < 0n) {
-    throw invalidArgument(`Substrait ${path} cannot be negative`);
-  }
-  return rendered;
-}
-
-function compileFetch(
-  node: SqlRecord,
-  context: CompilerContext,
-  path: string,
-): CompiledRelation {
-  const input = compileRelation(node.input, context, `${path}.input`);
-  const count = node.count === undefined || node.count === null
-    ? undefined : renderLimit(node.count, `${path}.count`, undefined);
-  const offset = node.offset === undefined || node.offset === null
-    ? undefined : renderLimit(node.offset, `${path}.offset`, '0');
-  if (count === undefined && (offset === undefined || offset === '0')) {
-    return input;
-  }
-  const alias = '__st_fetch';
-  let suffix: string;
-  if (count === undefined) {
-    suffix = ` LIMIT ALL OFFSET ${offset}`;
-  } else if (offset === undefined) {
-    suffix = ` LIMIT ${count}`;
-  } else {
-    suffix = ` LIMIT ${count} OFFSET ${offset}`;
-  }
-  return {
-    width: input.width,
-    sql: `SELECT ${projectedColumns(input.width, alias)}
-      FROM (${input.sql}) AS ${quoteIdentifier(alias)}${suffix}`,
   };
 }
 
@@ -424,8 +310,8 @@ function compileSet(
     'union-distinct': 'UNION',
   };
   const operation = node.operation;
-  const sqlOperator = typeof operation === 'string'
-    ? operator[operation] : undefined;
+  const sqlOperator =
+    typeof operation === 'string' ? operator[operation] : undefined;
   if (!sqlOperator) {
     unsupported(`set operation ${String(operation)} is not supported`);
   }
@@ -450,20 +336,56 @@ function compileRelation(
       throw invalidArgument(`Substrait ${path}.kind must be a string`);
     }
     relationMetadata(node, path);
-    switch (node.kind) {
-      case 'read': return compileRead(node, path);
-      case 'filter': return compileFilter(node, context, path);
-      case 'project': return compileProject(node, context, path);
-      case 'join': return compileJoin(node, context, path, false);
-      case 'cross': return compileJoin(node, context, path, true);
-      case 'aggregate': return compileAggregate(node, context, path);
-      case 'sort': return compileSort(node, context, path);
-      case 'fetch': return compileFetch(node, context, path);
-      case 'set': return compileSet(node, context, path);
-      default: unsupported(`${path} relation ${node.kind} is not supported`);
-    }
+    const result = compileRelationBody(node, context, path);
+    const common =
+      node.kind === 'wire:read'
+        ? object(node.value, `${path}.value`).common
+        : node.common;
+    return applyEmit(result, common, path, context.prefix);
   } finally {
     context.active.delete(node);
+  }
+}
+
+function compileRelationBody(
+  node: SqlRecord,
+  context: CompilerContext,
+  path: string,
+): CompiledRelation {
+  switch (node.kind) {
+    case 'read':
+      return compileRead(node, path);
+    case 'wire:read':
+      return compileWireRead(node, path);
+    case 'filter':
+      return compileFilter(node, context, path);
+    case 'project':
+      return compileProject(node, context, path);
+    case 'join':
+      return compileJoin(node, context, path, false);
+    case 'cross':
+      return compileJoin(node, context, path, true);
+    case 'aggregate':
+      return compileAggregate(node, context, path);
+    case 'sort':
+      return compileSort(
+        node,
+        context,
+        path,
+        compileRelation,
+        compileSubstraitWireRelation,
+      );
+    case 'fetch':
+      return compileFetch(
+        node,
+        context,
+        path,
+        compileRelation,
+      );
+    case 'set':
+      return compileSet(node, context, path);
+    default:
+      unsupported(`${path} relation ${String(node.kind)} is not supported`);
   }
 }
 
@@ -472,6 +394,32 @@ export function compileSubstraitRelation(
   functions: FunctionMap,
 ): CompiledRelation {
   return compileRelation(
-    rawRelation, { functions, active: new Set() }, 'root.input',
+    rawRelation,
+    { functions, active: new Set(), outerFields: [], prefix: '__st_' },
+    'root.input',
+  );
+}
+
+export function compileSubstraitWireRelation(
+  relation: unknown,
+  functions: FunctionMap,
+  outerFields: readonly FieldSql[],
+  path: string,
+): CompiledRelation {
+  const node = wireRelationNode(relation, path);
+  const context: CompilerContext = {
+    functions,
+    active: new Set(),
+    outerFields,
+    prefix: `__st_sub${outerFields.length}_`,
+  };
+  return (
+    compileFlatSubquery(
+      node,
+      context,
+      path,
+      compileRelation,
+      compileSubstraitWireRelation,
+    ) ?? compileRelation(node, context, path)
   );
 }

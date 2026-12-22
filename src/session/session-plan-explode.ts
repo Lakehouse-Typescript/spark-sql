@@ -25,6 +25,19 @@ function isProviderMethod(value: unknown): value is ProviderMethod {
 export interface SelectExplode {
   readonly column: number;
   readonly call: ExprCall;
+  readonly generator: 'explode' | 'posexplode' | 'inline';
+  readonly outer: boolean;
+}
+
+function generatorName(
+  call: ExprCall,
+): Pick<SelectExplode, 'generator' | 'outer'> | undefined {
+  const name = identifierKey(call.function.name);
+  const outer = name.endsWith('_outer');
+  const generator = outer ? name.slice(0, -'_outer'.length) : name;
+  return generator === 'explode' || generator === 'posexplode' ||
+    generator === 'inline'
+    ? { generator, outer } : undefined;
 }
 
 function explodeCalls(expression: Expr, found: ExprCall[] = []): ExprCall[] {
@@ -32,7 +45,7 @@ function explodeCalls(expression: Expr, found: ExprCall[] = []): ExprCall[] {
     expression.type === 'call' &&
     expression.function.schema === undefined &&
     expression.function.path === undefined &&
-    identifierKey(expression.function.name) === 'explode'
+    generatorName(expression)
   ) {
     found.push(expression);
   }
@@ -76,7 +89,10 @@ export function selectExplode(
   ) {
     throw invalidArgument('EXPLODE requires one collection expression');
   }
-  return generator;
+  return {
+    ...generator,
+    ...requireValue(generatorName(generator.call), 'Missing generator name'),
+  };
 }
 
 export function lowerSelectExplode(
@@ -114,6 +130,8 @@ export function lowerSelectExplode(
     ),
     alias,
     ordinality: false,
+    generator: generator.generator,
+    outer: generator.outer,
   };
   const output = unnestColumns(
     unnest, originalColumns, parameters, maxStringLength,
@@ -152,9 +170,7 @@ export function lowerSelectExplode(
     }
     outputNames = [item.alias];
   } else {
-    outputNames = generated.length === 1
-      ? [{ name: 'col' }]
-      : [{ name: 'key' }, { name: 'value' }];
+    outputNames = output.map(({ name }) => ({ name }));
   }
   const columns = statement.columns.flatMap((selected, index) => {
     if (index === generator.column) {

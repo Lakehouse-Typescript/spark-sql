@@ -202,6 +202,7 @@ export interface SelectFromStatement extends QueryTail {
   type: 'select';
   columns: SelectedColumn[];
   from?: From[] | undefined;
+  pivot?: Pivot | undefined;
   where?: Expr | undefined;
   groupBy?: GroupBy | undefined;
   having?: Expr | undefined;
@@ -209,6 +210,12 @@ export interface SelectFromStatement extends QueryTail {
     | { name: string; specification: WindowSpecification }[]
     | undefined;
   distinct?: 'distinct' | undefined;
+}
+
+export interface Pivot {
+  aggregates: SelectedColumn[];
+  keys: Expr[];
+  values: { expressions: Expr[]; alias?: Name | undefined }[];
 }
 
 export interface GroupBy {
@@ -306,6 +313,8 @@ export type From = (
       alias: string;
       columnNames?: Name[] | undefined;
       ordinality: boolean;
+      generator?: 'explode' | 'posexplode' | 'inline' | undefined;
+      outer?: boolean | undefined;
     }
 ) & { join?: Join };
 
@@ -314,6 +323,12 @@ export interface ExprRef {
   name: string;
   table?: QName | undefined;
   dateFallback?: string | undefined;
+}
+
+export interface ExprLambda {
+  type: 'lambda';
+  parameters: string[];
+  body: Expr;
 }
 
 export interface ExprCall {
@@ -381,6 +396,7 @@ export type UnaryOp =
 export type Expr =
   | SelectStatement
   | ExprRef
+  | ExprLambda
   | ExprCall
   | { type: 'null' }
   | { type: 'integer'; value: string; bigint?: true }

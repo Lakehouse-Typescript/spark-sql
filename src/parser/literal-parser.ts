@@ -397,7 +397,7 @@ export abstract class LiteralParser extends ExpressionParser {
       this.expect('time');
       this.expect('zone');
     }
-    return withZone || !withoutZone ? 'timestamptz' : 'timestamp';
+    return withZone ? 'timestamptz' : 'timestamp';
   }
 
   protected abstract orderBy(): OrderBy;

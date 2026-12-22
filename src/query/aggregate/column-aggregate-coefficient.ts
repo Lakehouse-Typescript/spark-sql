@@ -359,15 +359,25 @@ function binaryCoefficient(
       ? left.scale + right.scale
       : Math.max(left.scale, right.scale);
   const result = decimalExpressionType(expr, context);
-  if (
-    !result ||
-    result.precision === maximumDecimalPrecision
-  ) {
+  if (!result || result.scale !== scale) {
     return;
   }
   const leftRead = scaledReader(left, expr.op === '*' ? left.scale : scale);
   const rightRead = scaledReader(right, expr.op === '*' ? right.scale : scale);
-  const combine = exactArithmetic(expr.op);
+  const arithmetic = exactArithmetic(expr.op);
+  const limit = result.precision === maximumDecimalPrecision
+    ? power10(result.precision) : undefined;
+  const combine = limit === undefined ? arithmetic : (
+    a: ExactCoefficient, b: ExactCoefficient,
+  ): ExactCoefficient => {
+    const value = arithmetic(a, b);
+    if (typeof value === 'bigint' && (value >= limit || value <= -limit)) {
+      throw new SqlError(
+        'NUMERIC_OUT_OF_RANGE', 'Decimal exceeds target precision',
+      );
+    }
+    return value;
+  };
   return {
     scale,
     bind(vectors) {
