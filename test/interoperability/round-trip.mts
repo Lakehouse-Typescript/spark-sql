@@ -18,7 +18,7 @@ import {
 } from 'spark-sql';
 import type { SqlInterval } from 'spark-sql';
 import { RestCatalog } from 'iceberg-typescript/rest';
-import { PostgreSQLCatalog, SQLiteCatalog } from 'iceberg-typescript/sql';
+import { PostgreSQLCatalog, SQLiteCatalog } from 'iceberg-typescript/catalog-sql';
 import { LocalTable } from 'iceberg-typescript/table';
 import type { IcebergTable } from 'iceberg-typescript/table';
 import { Pool } from 'pg';

@@ -1,3 +1,4 @@
+import { isConstantAssignment } from 'spark-typescript/execution';
 import { invalidArgument, SqlError } from '../shared/errors.ts';
 import { hasDuplicateIdentifiers } from '../parser/identifiers.ts';
 import {
@@ -67,6 +68,8 @@ export type MutationRequest = (
     }
   | {
       type: 'update'; where: ScanPredicate; update: UpdateRow;
+      /** The update can be evaluated without a source row. */
+      constant?: boolean;
       bind?: (signal?: AbortSignal) => Promise<void>;
       columnFiles?: boolean;
     }
@@ -435,6 +438,8 @@ export function mutationRequest(
   return {
     type: 'update',
     update: assignments(statement.assignments, target, context),
+    ...(statement.assignments.every(({ value }) => isConstantAssignment(value)) &&
+      { constant: true }),
     where,
     ...(bind && { bind }),
     signal,

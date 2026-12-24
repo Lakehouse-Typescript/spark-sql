@@ -16,6 +16,8 @@ import type {
   IcebergRestTable,
 } from './catalog-rest-types.ts';
 
+type CountedDelete = NonNullable<IcebergRestTable['deleteWhereWithCount']>;
+
 type WriteMethod =
   | 'append'
   | 'replacePartitions'
@@ -49,12 +51,16 @@ type TableArgs<Method> =
 
 export type WrappedTable = SqlCatalogTable & {
   readonly supportsUnmatchedNullMergeKeys?: boolean | undefined;
+  readonly supportsEqualSignedZeroMergeKeys?: boolean | undefined;
   readonly supportsBranchWrites?: boolean | undefined;
 } & {
   [Key in Exclude<WriteMethod, 'removeOrphanFiles'>]?: (
     ...args: TableArgs<IcebergRestCatalog[Key]>
   ) => Promise<WrappedTable>;
 } & {
+  deleteWhereWithCount?: (
+    ...args: Parameters<CountedDelete>
+  ) => Promise<{ table: WrappedTable; rowsAffected: bigint }>;
   removeOrphanFiles?: (
     options?: RemoveOrphanFilesOptions,
   ) => Promise<RemoveOrphanFilesResult>;
@@ -254,6 +260,9 @@ function mergeWrite(
     supportsUnmatchedNullMergeKeys: original.mergeInto
       ? original.supportsUnmatchedNullMergeKeys ?? true
       : catalog.supportsUnmatchedNullMergeKeys,
+    supportsEqualSignedZeroMergeKeys: original.mergeInto
+      ? original.supportsEqualSignedZeroMergeKeys
+      : catalog.supportsEqualSignedZeroMergeKeys,
   };
 }
 
@@ -300,10 +309,17 @@ export function wrapWrites(
   const operations = bindOperations(
     catalog, id, original, after, currentPartitionSpecId,
   );
+  const counted = original.deleteWhereWithCount;
   return {
+    ...(counted && {
+      async deleteWhereWithCount(...args: Parameters<CountedDelete>) {
+        const { table, rowsAffected } = await counted.call(original, ...args);
+        return { table: await after(Promise.resolve(table)), rowsAffected };
+      },
+    }),
     supportsBranchWrites: Boolean(
       operations.append || operations.replacePartitions ||
-        operations.deleteWhere || operations.deletePositions ||
+        counted || operations.deleteWhere || operations.deletePositions ||
         operations.updateWhere || operations.mergeInto,
     ),
     ...mutationWrites(operations),

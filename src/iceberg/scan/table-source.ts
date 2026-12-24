@@ -1,3 +1,4 @@
+import { decimalTypeMetadata } from 'spark-typescript/execution';
 import { metadataScanTable } from './metadata-table-source.ts';
 import type { IcebergMetadataTable } from './metadata-table-source.ts';
 import {
@@ -133,12 +134,9 @@ function decimalScalesFor(
   fields: readonly IcebergField[],
 ): ReadonlyMap<string, number> {
   const scales = new Map<string, number>();
-  const decimalType = /^decimal\(\s*(\d+)\s*,\s*(\d+)\s*\)$/;
   for (const { name, type } of fields) {
-    const declared = typeof type === 'string' && decimalType.exec(type);
-    if (declared) {
-      scales.set(name, Number(declared[2]));
-    }
+    const declared = typeof type === 'string' ? decimalTypeMetadata(type) : undefined;
+    if (declared) scales.set(name, declared.scale);
   }
   return scales;
 }

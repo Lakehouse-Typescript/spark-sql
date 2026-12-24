@@ -104,6 +104,10 @@ as SQL queries.
 
 ## Connect to Apache Spark
 
+```sh
+npm install spark-sql ts-spark-connector apache-arrow
+```
+
 Spark Connect offers remote access to a Spark session. Start a Spark Connect
 server and make sure the `events` table is available in Spark SQL, then use the
 client entry point:
@@ -129,6 +133,10 @@ See the [Spark Connect guide](./docs/spark-connect.md) for connection strings,
 results, and server setup.
 
 ## Connect through Spark Thrift Server
+
+```sh
+npm install spark-sql hive-driver
+```
 
 Spark Thrift Server provides a SQL connection through HiveServer2. The example
 expects the `events` table to be available in Spark SQL.
@@ -182,6 +190,22 @@ snapshots, and writes.
 The embedded engine follows Spark SQL behavior for its documented syntax and
 functions. See [Compatibility](./docs/compatibility.md) for supported SQL,
 runtime requirements, and reference results.
+
+Choose `iceberg-sql` for embedded Iceberg queries, table maintenance and
+snapshot operations. Choose `spark-sql` for Spark SQL syntax, Substrait plans
+and remote Spark sessions. Both support local queries against Iceberg.
+
+## Generate a sequence
+
+```sql
+SELECT id, id % 4 AS bucket FROM range(1000000) LIMIT 10
+```
+
+Use `range(end)` or `range(start, end, step)` in a full-access session.
+The default start is zero and the default step is one. The end is exclusive.
+Arguments are signed 64-bit integer literals. A negative step generates a
+descending sequence. The engine generates the `BIGINT` column `id` in batches
+and can stop early for a limit.
 
 ## Development
 

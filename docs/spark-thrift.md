@@ -1,7 +1,12 @@
 # Spark Thrift Server
 
+```sh
+npm install spark-sql hive-driver
+```
+
 Use the `spark-sql/thrift` entry point to run SQL through Spark Thrift Server.
-The client opens a HiveServer2 session over Thrift.
+The client loads the optional `hive-driver` package when
+`connectSparkThrift` opens a HiveServer2 session.
 
 Start the server from an Apache Spark installation. The SQL example expects an
 `events` table that Spark SQL can access:

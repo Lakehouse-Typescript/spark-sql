@@ -90,6 +90,7 @@ try {
     npm, 'install', '--prefer-offline', '--ignore-scripts', '--engine-strict',
     '--no-audit', '--no-fund', '--no-package-lock',
     candidate ? resolve(candidate) : join(consumer, archive.filename),
+    ...(process.env.SPARK_TARBALL ? [resolve(process.env.SPARK_TARBALL)] : []),
   ];
   execFileSync(process.execPath, installArgs, options);
   const modules = join(consumer, 'node_modules');
@@ -107,11 +108,14 @@ try {
   const metadata = await readFile(manifestPath, 'utf8');
   const manifest = JSON.parse(metadata);
   assert.deepEqual(manifest.dependencies ?? {}, {
+    'spark-typescript': '>=0.1.1',
     '@noble/hashes': '^2.4.0',
-    'apache-arrow': '^21.2.0',
-    'ts-spark-connector': '^3.5.1',
-    'hive-driver': '^1.0.1',
   });
+  for (const peer of ['apache-arrow', 'ts-spark-connector', 'hive-driver']) {
+    assert.equal(manifest.peerDependenciesMeta[peer].optional, true);
+    assert.ok(manifest.peerDependencies[peer]);
+    assert.ok(!installed.includes(peer), peer);
+  }
   for (const dependency of Object.keys(manifest.dependencies ?? {})) {
     await readFile(join(modules, dependency, 'package.json'), 'utf8');
   }
@@ -124,6 +128,44 @@ try {
   ];
   execFileSync(process.execPath, typeArgs, options);
   execFileSync(process.execPath, ['query.mjs'], options);
+  execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { SqlSession, SqlError, memorySource } from 'spark-sql';
+    import { SqlError as PublicError } from 'spark-sql/errors';
+    assert.equal(SqlError, PublicError);
+    const jobs = [];
+    const db = new SqlSession({ limits: { maxWorkingMemoryBytes: null } });
+    db.register('items', {
+      ...memorySource(
+        [{ name: 'id', type: 'integer', icebergType: 'int', distinctValues: 2 }],
+        [[1], [1], [2]],
+      ),
+      exposesDecimalCoefficients: true,
+      async runColumnPartitions(request, url, input) {
+        jobs.push(url.pathname.split('/').pop());
+        const { run } = await import(url);
+        async function* batches() {
+          yield { rowCount: 3, columns: { id: [1, 1, 2] } };
+        }
+        return [await run(batches(), input)];
+      },
+    });
+    const top = await db.query(
+      'SELECT id + 1 FROM items ORDER BY id DESC LIMIT 1',
+    );
+    assert.deepEqual(top.rows, [[3]]);
+    const counts = await db.query('SELECT id, COUNT(*) FROM items GROUP BY id');
+    assert.deepEqual(counts.rows, [[1, 2n], [2, 1n]]);
+    assert.deepEqual(jobs, ['top-n-partition.js', 'column-partition.js']);
+  `], options);
+  execFileSync(process.execPath, ['--input-type=module', '-e', `
+    import assert from 'node:assert/strict';
+    import { connectSparkThrift } from 'spark-sql/thrift';
+    await assert.rejects(connectSparkThrift({ host: '' }), /host is required/);
+    await assert.rejects(
+      connectSparkThrift({ host: 'localhost' }), /npm install hive-driver/,
+    );
+  `], options);
   console.log(
     `Verified ${archive.filename} and its guides with declared dependencies.`,
   );

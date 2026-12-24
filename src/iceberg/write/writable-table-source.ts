@@ -1,3 +1,4 @@
+import { encodeWriteRows, offerIcebergColumns } from 'spark-typescript/execution';
 import { invalidArgument, SqlError } from '../../shared/errors.ts';
 import { convertIcebergField } from '../scan/read-values.ts';
 import {
@@ -27,7 +28,7 @@ import type {
 import type { MutationRequest } from '../../session/mutation.ts';
 import type { SqlRow, SqlValue } from '../../values/values.ts';
 import { writeValue } from './write-values.ts';
-import type { IcebergRow, IcebergValue } from './write-values.ts';
+import type { IcebergRow } from './write-values.ts';
 export type { IcebergRow, IcebergValue } from './write-values.ts';
 import type { IcebergTableAdmin } from './table-command.ts';
 import { createManageHandler } from './writable-table-actions.ts';
@@ -56,53 +57,52 @@ export function icebergWriteRows(
   sourceColumns?: readonly IcebergColumn[],
 ) {
   let count = 0n;
-  return {
-    get count() {
-      return count;
-    },
-    async *[Symbol.asyncIterator](): AsyncGenerator<
-      IcebergRow,
-      void,
-      unknown
-    > {
-      for await (const row of rows) {
-        signal?.throwIfAborted();
-        if (row.length !== fields.length) {
-          throw invalidArgument(
-            'INSERT values differ from the target column count',
-          );
-        }
-        const entries = fields.map(
-          (field, index): [string, IcebergValue] => {
-            try {
-              const value = requireValue(row[index], 'Missing input value');
-              return [
-                field.name,
-                writeValue(
-                  value,
-                  field,
-                  sourceColumns?.[index]?.type,
-                  sourceColumns?.[index]?.icebergType,
-                ),
-              ];
-            } catch (error) {
-              throw invalidArgument(
-                'INSERT field ' +
-                  field.name +
-                  ' at row ' +
-                  (count + 1n) +
-                  ': ' +
-                  (error instanceof Error ? error.message : String(error)),
-                { cause: error },
-              );
-            }
-          },
-        );
-        count++;
-        yield Object.fromEntries(entries);
+  function convert(
+    input: SqlValue | undefined, index: number, offset: number, row?: SqlRow,
+  ) {
+    const field = fields[index]!;
+    try {
+      const value = requireValue(row ? row[index] : input, 'Missing input value');
+      const source = sourceColumns?.[index];
+      return writeValue(value, field, source?.type, source?.icebergType);
+    } catch (error) {
+      throw invalidArgument(
+        'INSERT field ' + field.name + ' at row ' + (count + BigInt(offset) + 1n) +
+          ': ' + (error instanceof Error ? error.message : String(error)),
+        { cause: error },
+      );
+    }
+  }
+  function encode(row: SqlRow): IcebergRow {
+    if (row.length !== fields.length) {
+      throw invalidArgument('INSERT values differ from the target column count');
+    }
+    const output: IcebergRow = {};
+    for (let index = 0; index < fields.length; index++) {
+      const name = fields[index]!.name;
+      const value = convert(undefined, index, 0, row);
+      if (name === '__proto__') {
+        Object.defineProperty(output, name, {
+          value, enumerable: true, writable: true, configurable: true,
+        });
+      } else {
+        output[name] = value;
       }
+    }
+    count++;
+    return output;
+  }
+  const output = {
+    get count() { return count; },
+    [Symbol.asyncIterator]() {
+      return encodeWriteRows(rows, encode, signal);
     },
   };
+  offerIcebergColumns<SqlValue>(
+    output, rows, fields.map(({ name }) => name), convert,
+    (size) => { count += BigInt(size); }, signal,
+  );
+  return output;
 }
 
 function writeQueue(readSchema: () => string) {
@@ -339,6 +339,7 @@ function mutateTable(
   table: IcebergMutationTable,
   projection: readonly IcebergField[] | undefined,
   request: MutationRequest,
+  onRowsAffected: (count: bigint) => void,
 ): Promise<IcebergMutationTable> {
   const selected = icebergSourceFields(table, projection);
   const byName = new Map(selected.map((field) => [field.name, field]));
@@ -350,7 +351,9 @@ function mutateTable(
     selected.map(({ name, type }) =>
       convertIcebergField(name, type, row[name]),
     );
-  return applyMutation(table, request, sql, native, field, selected);
+  return applyMutation(
+    table, request, sql, native, field, selected, onRowsAffected,
+  );
 }
 
 export function writableIcebergSource(
@@ -387,14 +390,20 @@ export function writableIcebergSource(
   );
   const mutate = (request: MutationRequest) =>
     enqueueWrite(request.signal, async () => {
-      current = await mutateTable(current, projection, request);
+      let rowsAffected: bigint | undefined;
+      current = await mutateTable(
+        current, projection, request, (count) => { rowsAffected = count; },
+      );
       if (
         request.type !== 'update' &&
         (request.branch === undefined || request.branch === 'main')
       ) {
         estimatedRows = undefined;
       }
-      return { metadataLocation: current.metadataLocation };
+      return {
+        ...(rowsAffected !== undefined && { rowsAffected }),
+        metadataLocation: current.metadataLocation,
+      };
     });
   const write = (request: AppendRequest, overwrite: boolean) =>
     enqueueWrite(request.signal, async () => {
@@ -473,7 +482,8 @@ export function writableIcebergSource(
     scan(request) {
       return source().scan(request);
     },
-    ...(table.deleteWhere || table.updateWhere || table.mergeInto
+    ...(table.deleteWhere || table.deleteWhereWithCount || table.deletePositions ||
+      table.updateWhere || table.mergeInto
       ? { mutate }
       : {}),
     append: (request) => write(request, false),

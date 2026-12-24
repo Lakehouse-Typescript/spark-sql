@@ -1,10 +1,4 @@
-import {
-  HiveClient,
-  HiveUtils,
-  auth,
-  connections,
-  thrift,
-} from 'hive-driver';
+import type { HiveClient, HiveUtils, auth } from 'hive-driver';
 
 export type SparkThriftSession =
   Awaited<ReturnType<HiveClient['openSession']>>;
@@ -32,30 +26,49 @@ type HiveTransportResult = ReturnType<
   InstanceType<typeof auth.NoSaslAuthentication>['authenticate']
 >;
 
-class ConnectedNoSaslAuthentication extends auth.NoSaslAuthentication {
-  override authenticate(transport: HiveTransport): HiveTransportResult {
-    return new Promise((resolve, reject) => {
-      const cleanup = () => {
-        transport.removeListener('connect', onConnect);
-        transport.removeListener('error', onError);
-      };
-      const onConnect = () => {
-        cleanup();
-        resolve(transport);
-      };
-      const onError = (error: unknown) => {
-        cleanup();
-        reject(error);
-      };
-      transport.addListener('connect', onConnect);
-      transport.addListener('error', onError);
-      try {
-        super.authenticate(transport).catch(onError);
-      } catch (error) {
-        onError(error);
-      }
-    });
+async function loadHiveDriver() {
+  try {
+    return await import('hive-driver');
+  } catch (error) {
+    if (error instanceof Error && 'code' in error &&
+        error.code === 'ERR_MODULE_NOT_FOUND' &&
+        error.message.includes("Cannot find package 'hive-driver'")) {
+      throw new Error(
+        'Spark Thrift requires hive-driver. Run npm install hive-driver.',
+        { cause: error },
+      );
+    }
+    throw error;
   }
+}
+
+function connectedNoSasl(auth: typeof import('hive-driver').auth) {
+  class ConnectedNoSaslAuthentication extends auth.NoSaslAuthentication {
+    override authenticate(transport: HiveTransport): HiveTransportResult {
+      return new Promise((resolve, reject) => {
+        const cleanup = () => {
+          transport.removeListener('connect', onConnect);
+          transport.removeListener('error', onError);
+        };
+        const onConnect = () => {
+          cleanup();
+          resolve(transport);
+        };
+        const onError = (error: unknown) => {
+          cleanup();
+          reject(error);
+        };
+        transport.addListener('connect', onConnect);
+        transport.addListener('error', onError);
+        try {
+          super.authenticate(transport).catch(onError);
+        } catch (error) {
+          onError(error);
+        }
+      });
+    }
+  }
+  return new ConnectedNoSaslAuthentication();
 }
 
 function isHiveThriftNamespace(
@@ -142,6 +155,11 @@ export async function connectSparkThrift(
     throw new TypeError('Spark Thrift Server HTTP transport needs a path');
   }
 
+  const credentials = options.authentication;
+  if (credentials?.type === 'nosasl' && transport === 'http') {
+    throw new TypeError('NoSasl authentication requires TCP transport');
+  }
+  const { HiveClient, HiveUtils, auth, connections, thrift } = await loadHiveDriver();
   if (!isHiveThriftNamespace(thrift)) {
     throw new TypeError('HiveServer2 Thrift definitions are unavailable');
   }
@@ -153,13 +171,9 @@ export async function connectSparkThrift(
   const provider = transport === 'http'
     ? new connections.HttpConnection()
     : new connections.TcpConnection();
-  const credentials = options.authentication;
   let authentication: HiveAuthentication;
   if (credentials?.type === 'nosasl') {
-    if (transport === 'http') {
-      throw new TypeError('NoSasl authentication requires TCP transport');
-    }
-    authentication = new ConnectedNoSaslAuthentication();
+    authentication = connectedNoSasl(auth);
   } else if (credentials?.type === 'plain') {
     authentication = transport === 'http'
       ? new auth.PlainHttpAuthentication(credentials)

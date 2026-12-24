@@ -1,5 +1,9 @@
 # Spark Connect
 
+```sh
+npm install spark-sql ts-spark-connector apache-arrow
+```
+
 Use the `spark-sql/connect` entry point to create a remote Spark session through
 Spark Connect. The client communicates with a running Spark Connect server.
 

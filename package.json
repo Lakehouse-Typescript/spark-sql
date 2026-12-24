@@ -61,7 +61,7 @@
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json --emitDeclarationOnly && node scripts/bundle.mjs",
     "lint": "npm run lint:code && npm run lint:lines && npm run lint:checks",
     "lint:checks": "npm run lint:names && npm run lint:errors",
     "lint:errors": "node scripts/check-error-contracts.mjs",
@@ -97,17 +97,34 @@
     "playwright-core": "1.65.1",
     "typedoc": "0.28.20",
     "typescript": "5.9.3",
-    "workerd": "1.20260730.1"
-  },
-  "dependencies": {
-    "@noble/hashes": "^2.4.0",
+    "workerd": "1.20260730.1",
     "apache-arrow": "^21.2.0",
     "hive-driver": "^1.0.1",
     "ts-spark-connector": "^3.5.1"
   },
+  "dependencies": {
+    "spark-typescript": ">=0.1.1",
+    "@noble/hashes": "^2.4.0"
+  },
   "overrides": {
     "typedoc": {
       "minimatch": "11.0.10"
+    }
+  },
+  "peerDependencies": {
+    "apache-arrow": ">=21.2.0",
+    "hive-driver": ">=1.0.1",
+    "ts-spark-connector": ">=3.5.1"
+  },
+  "peerDependenciesMeta": {
+    "apache-arrow": {
+      "optional": true
+    },
+    "hive-driver": {
+      "optional": true
+    },
+    "ts-spark-connector": {
+      "optional": true
     }
   }
 }

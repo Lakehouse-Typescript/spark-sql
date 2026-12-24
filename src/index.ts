@@ -1,4 +1,8 @@
 export { SqlSession } from './session/session.ts';
+export { stringifySqlRows } from './values/sql-json.ts';
+export type {
+  QueryBatchOptions, QueryBatchStream,
+} from './session/session-stream.ts';
 export { SqlSession as EmbeddedSparkSession } from './session/session.ts';
 export type { SubstraitPlanLike } from './substrait/plan-to-sql.ts';
 export type {

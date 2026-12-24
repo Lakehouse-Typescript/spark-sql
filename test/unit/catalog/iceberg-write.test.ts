@@ -478,6 +478,13 @@ test('routes MERGE through native validation without target preflight', async ()
       mergeCalls++;
       const inputs = await Array.fromAsync(rows);
       assert.equal(options.sourceMatchable?.(inputs[0] ?? {}), true);
+      assert.ok(options.createSourceIndex);
+      const source = await options.createSourceIndex();
+      try {
+        assert.equal(source.size, 0);
+      } finally {
+        source.close();
+      }
       return target;
     };
     return target;
@@ -1046,4 +1053,32 @@ test('rejects ambiguous nested fields, unknown map keys, and invalid values', ()
     () => write('unknown-type', 1),
     /Expected an Iceberg unknown-type value/,
   );
+});
+
+test('MERGE opts into signed-zero equality while preserving the source payload', async () => {
+  for (const type of ['float', 'double'] as const) {
+    const key: IcebergField = { name: 'key', type };
+    const target: IcebergMutationTable = {
+      ...table(),
+      supportsEqualSignedZeroMergeKeys: true,
+      async mergeInto(rows, options) {
+        assert.equal(options.equalSignedZeros, true);
+        const inputs = await Array.fromAsync(rows);
+        assert.deepEqual(inputs.map((row) => row.key), [-0, 0]);
+        assert.deepEqual(inputs.map((row) => options.sourceMatchable?.(row)), [true, true]);
+        return target;
+      },
+    };
+    await applyMutation(target, {
+      type: 'merge',
+      keys: [{
+        column: 'key', evaluate: (row) => row[0] ?? null,
+        sourceType: 'double', nullsMatch: false,
+      }],
+      rows: (async function* () {
+        yield [-0];
+        yield [0];
+      })(),
+    }, sql, (_name, value) => writeValue(value, key), () => key);
+  }
 });

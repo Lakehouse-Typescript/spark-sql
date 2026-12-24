@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,7 +62,19 @@ try {
     npm, 'install', '--strict-peer-deps', '--ignore-scripts', '--no-audit',
     '--no-fund', '--no-package-lock', '--prefer-offline',
     resolve(upstream), sql, 'pg@8.23.1', '@types/pg@8.23.1',
+    ...(process.env.SPARK_TARBALL ? [resolve(process.env.SPARK_TARBALL)] : []),
   ]);
+
+  const { exports } = JSON.parse(await readFile(
+    join(consumer, 'node_modules/iceberg-typescript/package.json'), 'utf8',
+  ));
+  if (!Object.hasOwn(exports, './catalog-sql')) {
+    const fixture = join(consumer, 'round-trip.mts');
+    const source = await readFile(fixture, 'utf8');
+    await writeFile(fixture, source.replace(
+      "'iceberg-typescript/catalog-sql'", "'iceberg-typescript/sql'",
+    ));
+  }
 
   run([
     join(root, 'node_modules', 'typescript', 'bin', 'tsc'),

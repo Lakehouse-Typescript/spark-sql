@@ -1,3 +1,4 @@
+import { icebergStorageColumnType, icebergTimestampUnit } from 'spark-typescript/execution';
 import { SqlError } from '../../shared/errors.ts';
 import {
   maximumDecimalPrecision, nanosecondsPerMicrosecond,
@@ -62,54 +63,16 @@ export function icebergNestedType(
 
 function icebergColumnType(declared: IcebergFieldType): SqlType {
   const type = typeof declared === 'string' ? declared : declared.type;
-  if (type.startsWith('decimal(')) {
-    return 'decimal';
+  if (isBinaryIcebergType(type)) return 'binary';
+  const mapped = icebergStorageColumnType(type);
+  if (!mapped) {
+    throw new SqlError('UNSUPPORTED_FEATURE', `Unsupported Iceberg SQL type: ${type}`);
   }
-  if (isBinaryIcebergType(type)) {
-    return 'binary';
+  if ((mapped === 'struct' || mapped === 'list' || mapped === 'map') &&
+      !icebergNestedType(declared)) {
+    throw new SqlError('INVALID_RESPONSE', `Missing Iceberg ${type} field definition`);
   }
-  switch (type) {
-    case 'int':
-      return 'integer';
-    case 'long':
-      return 'bigint';
-    case 'timestamp_ns':
-      return 'timestamp';
-    case 'timestamptz_ns':
-      return 'timestamptz';
-    case 'timestamp':
-    case 'timestamptz':
-      return type;
-    case 'float':
-    case 'double':
-      return 'double';
-    case 'date':
-    case 'time':
-    case 'binary':
-    case 'variant':
-    case 'unknown':
-    case 'file':
-    case 'boolean':
-    case 'string':
-      return type;
-    case 'uuid':
-      return 'string';
-    case 'struct':
-    case 'list':
-    case 'map':
-      if (icebergNestedType(declared)) {
-        return type;
-      }
-      throw new SqlError(
-        'INVALID_RESPONSE',
-        `Missing Iceberg ${type} field definition`,
-      );
-    default:
-      throw new SqlError(
-        'UNSUPPORTED_FEATURE',
-        `Unsupported Iceberg SQL type: ${type}`,
-      );
-  }
+  return mapped;
 }
 
 export function icebergColumn({
@@ -209,7 +172,7 @@ export function convertIcebergField(
     name,
     icebergColumnType(type),
     value,
-    native.endsWith('_ns'),
+    icebergTimestampUnit(native) === 'ns',
   );
 }
 
