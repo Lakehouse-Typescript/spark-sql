@@ -1,7 +1,7 @@
 {
   "name": "spark-sql",
   "version": "0.2.1",
-  "description": "Spark SQL for TypeScript with embedded and remote clients.",
+  "description": "Run Spark SQL in TypeScript with an embedded engine or a remote Apache Spark cluster.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Lakehouse-Typescript/spark-sql.git"

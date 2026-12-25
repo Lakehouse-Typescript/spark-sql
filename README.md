@@ -5,6 +5,8 @@
 [![license][npm-license]][license]
 [![TypeScript types][npm-types]][npm-package]
 
+Node.js 22.15.0+ · [npm][lh-pkg] · [Ecosystem][lh-hub]
+
 Run Spark-compatible SQL in TypeScript and JavaScript. Use the embedded engine
 for local queries, connect to Apache Spark with Spark Connect or Spark Thrift
 Server, and add Iceberg table support with the optional adapter.
@@ -24,6 +26,8 @@ npm install spark-sql
 ```
 
 Create a session over in-memory data and run a query:
+
+Save this as `example.mjs` and run `node example.mjs`.
 
 ```js
 import { SqlSession, memorySource } from 'spark-sql';
@@ -59,6 +63,10 @@ The output contains exact `bigint` counts:
 ```text
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
+
+To move from in-memory rows to local files, follow the
+[Delta, Spark and Iceberg walkthrough](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs/blob/main/docs/guides/delta-spark-iceberg.md).
+It creates the input table and queries it with `SparkSession` from `spark-typescript/sql`.
 
 ## Substrait plans
 
@@ -234,3 +242,6 @@ Apache Spark.
 [license]: ./LICENSE
 [benchmark-guide]:
   https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
+
+[lh-pkg]: https://www.npmjs.com/package/spark-sql
+[lh-hub]: https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs
