@@ -113,7 +113,7 @@ as SQL queries.
 ## Connect to Apache Spark
 
 ```sh
-npm install spark-sql ts-spark-connector apache-arrow
+npm install spark-sql ts-spark-connector arrow-typescript
 ```
 
 Spark Connect offers remote access to a Spark session. Start a Spark Connect

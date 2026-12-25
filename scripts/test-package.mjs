@@ -111,7 +111,7 @@ try {
     'spark-typescript': '>=0.1.1',
     '@noble/hashes': '>=2.4.0',
   });
-  for (const peer of ['apache-arrow', 'ts-spark-connector', 'hive-driver']) {
+  for (const peer of ['arrow-typescript', 'ts-spark-connector', 'hive-driver']) {
     assert.equal(manifest.peerDependenciesMeta[peer].optional, true);
     assert.ok(manifest.peerDependencies[peer]);
     assert.ok(!installed.includes(peer), peer);
