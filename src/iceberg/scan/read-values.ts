@@ -63,7 +63,7 @@ export function icebergNestedType(
 
 function icebergColumnType(declared: IcebergFieldType): SqlType {
   const type = typeof declared === 'string' ? declared : declared.type;
-  if (isBinaryIcebergType(type)) return 'binary';
+  if (isBinaryIcebergType(type)) {return 'binary';}
   const mapped = icebergStorageColumnType(type);
   if (!mapped) {
     throw new SqlError('UNSUPPORTED_FEATURE', `Unsupported Iceberg SQL type: ${type}`);

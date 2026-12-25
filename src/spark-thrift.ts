@@ -1,3 +1,4 @@
+import { SqlError } from './shared/errors.ts';
 import type { HiveClient, HiveUtils, auth } from 'hive-driver';
 
 export type SparkThriftSession =
@@ -33,7 +34,8 @@ async function loadHiveDriver() {
     if (error instanceof Error && 'code' in error &&
         error.code === 'ERR_MODULE_NOT_FOUND' &&
         error.message.includes("Cannot find package 'hive-driver'")) {
-      throw new Error(
+      throw new SqlError(
+        'UNSUPPORTED_FEATURE',
         'Spark Thrift requires hive-driver. Run npm install hive-driver.',
         { cause: error },
       );

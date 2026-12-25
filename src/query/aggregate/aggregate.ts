@@ -182,7 +182,7 @@ function vectorExecution(
     cursor.vectors = columns;
     cursor.index = row;
     for (const [index, { slot, add, filter }] of vectors.entries()) {
-      if (filter && truth(filter(cursor)) !== true) continue;
+      if (filter && truth(filter(cursor)) !== true) {continue;}
       add(
         stateAt(group, index),
         slot === 'rows'
@@ -435,7 +435,7 @@ export function prepareAggregation(
         },
       };
       async function* rows() {
-        for await (const group of input) yield [...group.row, group.rowCount, group.sum];
+        for await (const group of input) {yield [...group.row, group.rowCount, group.sum];}
       }
       return executeRowAggregates(keys, combined, rows(), signal, undefined, keyTypes);
     },

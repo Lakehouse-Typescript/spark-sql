@@ -6,7 +6,7 @@ const size = Number(process.argv[2] ?? 5_000);
 if (!Number.isSafeInteger(size) || size < 1 || size > 1_000_000) {
   throw new RangeError('Row count must be between 1 and 1000000');
 }
-const columns = [{ name: 'id', type: 'integer' }, { name: 'flag', type: 'integer' }];
+const columns = [{ name: 'id', type: 'integer' }, { name: 'flag', type: 'integer' }] as const;
 const rows = Array.from({ length: size }, (_, i) => [i % 50, i % 100 === 0 ? 1 : 0]);
 const sql = new SqlSession()
   .register('a', memorySource(columns, rows))

@@ -1,6 +1,6 @@
 {
   "name": "spark-sql",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Spark SQL for TypeScript with embedded and remote clients.",
   "repository": {
     "type": "git",
@@ -104,7 +104,7 @@
   },
   "dependencies": {
     "spark-typescript": ">=0.1.1",
-    "@noble/hashes": "^2.4.0"
+    "@noble/hashes": ">=2.4.0"
   },
   "overrides": {
     "typedoc": {

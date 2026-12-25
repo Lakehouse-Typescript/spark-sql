@@ -459,7 +459,7 @@ function addResultPair(
     results.set(key, result);
   }
   result.rowCount += BigInt(pair.left.count) * BigInt(pair.right.count);
-  if (!layout.distinct) return;
+  if (!layout.distinct) {return;}
   const entities = layout.distinct.side === 'left'
     ? pair.left.distinct
     : pair.right.distinct;
@@ -518,16 +518,16 @@ export function factorizedAggregateGroups(plan: JoinExecutionPlan) {
 
 /** Count grouped join matches from summaries of each input. */
 export function factorizedCountGroups(plan: JoinExecutionPlan) {
-  if (!factorizedPlan(plan)) return;
+  if (!factorizedPlan(plan)) {return;}
   return (
     groupingSlots: readonly number[],
     signal?: AbortSignal,
   ): AsyncIterable<FactorizedAggregateGroup, unknown, unknown> | undefined => {
     if ((joinSpillLimit(signal) !== undefined && !automaticJoinSpill(signal)) ||
         (signal && hasScanBudget(signal)) ||
-        !groupingSlots.length) return;
+        !groupingSlots.length) {return;}
     const layout = factorizedLayout(plan, groupingSlots);
-    if (!layout) return;
+    if (!layout) {return;}
     return (async function* () {
       const memory = workingMemory(signal)?.reserve('FactorizedAggregateJoin');
       try {
@@ -537,7 +537,7 @@ export function factorizedCountGroups(plan: JoinExecutionPlan) {
         for (const pair of matchingGroups(summaries.left, summaries.right)) {
           addResultPair(results, layout, pair, memory);
           if (signal && ++visited % cooperativeYieldInterval === 0 &&
-              cooperativeYieldsEnabled(signal)) await cooperativeYield(signal);
+              cooperativeYieldsEnabled(signal)) {await cooperativeYield(signal);}
         }
         for (const result of results.values()) {
           signal?.throwIfAborted();
@@ -554,7 +554,7 @@ export function factorizedCountGroups(plan: JoinExecutionPlan) {
 export class FactorizedJoinFallback extends Error {}
 
 export function factorizedNumericGroups(plan: JoinExecutionPlan) {
-  if (!factorizedPlan(plan)) return;
+  if (!factorizedPlan(plan)) {return;}
   return (
     groupingSlots: readonly number[], valueSlot: number,
     decimal: { scale: number; maxAbsoluteSum: bigint } | undefined,
@@ -562,15 +562,15 @@ export function factorizedNumericGroups(plan: JoinExecutionPlan) {
   ): AsyncIterable<FactorizedNumericGroup, unknown, unknown> | undefined => {
     if ((joinSpillLimit(signal) !== undefined && !automaticJoinSpill(signal)) ||
         (signal && hasScanBudget(signal)) ||
-        !groupingSlots.length) return;
+        !groupingSlots.length) {return;}
     const layout = factorizedLayout(plan, groupingSlots);
     const value = layout && locateSlot(plan, layout.width, valueSlot);
-    if (!layout || !value) return;
+    if (!layout || !value) {return;}
     const numeric: SummaryNumeric = {
       side: value.side,
       slot: value.slot,
       read(value) {
-        if (value === null) return null;
+        if (value === null) {return null;}
         if (decimal) {
           if (!isDecimal(value) || value.scale > decimal.scale) {
             throw new FactorizedJoinFallback();
@@ -616,7 +616,7 @@ export function factorizedNumericGroups(plan: JoinExecutionPlan) {
             }
           }
           if (signal && ++visited % cooperativeYieldInterval === 0 &&
-              cooperativeYieldsEnabled(signal)) await cooperativeYield(signal);
+              cooperativeYieldsEnabled(signal)) {await cooperativeYield(signal);}
         }
         for (const { row, count, sum } of results.values()) {
           signal?.throwIfAborted();

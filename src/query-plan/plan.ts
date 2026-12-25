@@ -23,7 +23,6 @@ import {
 } from '../runtime/working-memory.ts';
 import { recordScannedRows } from '../runtime/query-limits.ts';
 import {
-  flattenBatches,
   materializeColumnBatches, streamColumnRows, scaleInputBytes,
   type PartitionJoinInput,
   type PartitionAggregation, type PartitionGroup, type PartitionTopN,
@@ -193,13 +192,13 @@ function estimateScanBytes(
 ): number | undefined {
   const sizes = provider.estimatedColumnBytes;
   const total = provider.estimatedRows;
-  if (!sizes || rows === undefined || total === undefined || !Number.isFinite(total) || total < 0) return;
+  if (!sizes || rows === undefined || total === undefined || !Number.isFinite(total) || total < 0) {return;}
   const positions = new Map(provider.columns.map((column, index) => [column.name, index]));
   let bytes = total * 32;
   for (const column of columns) {
     const index = positions.get(column.name);
     const size = index === undefined ? undefined : sizes[index];
-    if (size === undefined || !Number.isFinite(size) || size < 0) return;
+    if (size === undefined || !Number.isFinite(size) || size < 0) {return;}
     bytes += size;
   }
   return scaleInputBytes({ estimatedRows: total, estimatedBytes: bytes }, rows);

@@ -136,7 +136,7 @@ function decimalScalesFor(
   const scales = new Map<string, number>();
   for (const { name, type } of fields) {
     const declared = typeof type === 'string' ? decimalTypeMetadata(type) : undefined;
-    if (declared) scales.set(name, declared.scale);
+    if (declared) {scales.set(name, declared.scale);}
   }
   return scales;
 }
