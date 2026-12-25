@@ -64,9 +64,9 @@ The output contains exact `bigint` counts:
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
 
-To move from in-memory rows to local files, follow the
-[Delta, Spark and Iceberg walkthrough](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs/blob/main/docs/guides/delta-spark-iceberg.md).
-It creates the input table and queries it with `SparkSession` from `spark-typescript/sql`.
+For a local file example, open the [ecosystem guides][lh-hub] and choose
+**Read Delta rows with Spark and Iceberg**. The walkthrough creates a table
+and queries it with `SparkSession` from `spark-typescript/sql`.
 
 ## Substrait plans
 
