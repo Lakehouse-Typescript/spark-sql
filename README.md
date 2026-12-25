@@ -11,7 +11,7 @@ Run Spark-compatible SQL in TypeScript and JavaScript. Use the embedded engine
 for local queries, connect to Apache Spark with Spark Connect or Spark Thrift
 Server, and add Iceberg table support with the optional adapter.
 
-[Quick start](#embedded-sql) · [API guide](docs/api.md) ·
+[Quick start](#embedded-sql) · [Features](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md) · [API guide](docs/api.md) ·
 [Development](#development) · [License](#license)
 
 
