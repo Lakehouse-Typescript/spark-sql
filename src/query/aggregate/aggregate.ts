@@ -109,7 +109,8 @@ export function prepareFrameAggregate(
     if (prefixRange) {
       return prepareWindowCounts(rows, {
         ...kernel,
-        finish: (state) => requireBigint(spec.finish(state), 'window COUNT result'),
+        finish: (state) => requireBigint(
+          spec.finish(state), 'window COUNT result'),
       }, { signal, prepare, reserveBytes: (bytes) => memory?.adjust(bytes) });
     }
     if (prefix) {
@@ -200,7 +201,8 @@ function vectorExecution(
       memory: MemoryReservation | undefined,
     ) =>
       groupColumnBatches(
-        indices!, context.columns, initial, add, undefined, undefined, undefined, indices!,
+        indices!, context.columns, initial, add,
+          undefined, undefined, undefined, indices!,
       )(
         input, signal, Infinity, memory,
       )
@@ -223,7 +225,8 @@ function vectorExecution(
     const memory = workingMemory(signal)?.reserve('Aggregate');
     try {
       const groups = requireValue(
-        await (keep ? collectExpressions(input, signal, memory, keep) : collect(input, signal, memory)),
+        await (keep ? collectExpressions(input, signal,
+          memory, keep) : collect(input, signal, memory)),
         'Aggregate group collection did not complete',
       );
       for (const group of groups) {
@@ -377,7 +380,8 @@ export function prepareAggregation(
         accumulate(group, _row, memory) {
           for (const [index, spec] of specs.entries()) {
             if (uniqueCalls[index]?.function.name === 'count') {
-              spec.addWeighted(stateAt(group, index), row, totals.count, memory);
+              spec.addWeighted(stateAt(group,
+                index), row, totals.count, memory);
             } else {
               spec.add(stateAt(group, index), row, memory);
             }
@@ -385,7 +389,8 @@ export function prepareAggregation(
         },
       };
       async function* input() { yield row; }
-      return executeRowAggregates(keys, combined, input(), signal, undefined, keyTypes);
+      return executeRowAggregates(keys, combined,
+        input(), signal, undefined, keyTypes);
     },
     executeWeighted(
       input: AsyncIterable<SqlRow, unknown, unknown>,
@@ -435,9 +440,12 @@ export function prepareAggregation(
         },
       };
       async function* rows() {
-        for await (const group of input) {yield [...group.row, group.rowCount, group.sum];}
+        for await (const group of input) {
+          yield [...group.row, group.rowCount, group.sum];
+        }
       }
-      return executeRowAggregates(keys, combined, rows(), signal, undefined, keyTypes);
+      return executeRowAggregates(keys, combined,
+        rows(), signal, undefined, keyTypes);
     },
     executeFactorized(
       input: AsyncIterable<FactorizedAggregateGroup, unknown, unknown>,

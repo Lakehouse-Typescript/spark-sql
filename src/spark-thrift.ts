@@ -161,7 +161,8 @@ export async function connectSparkThrift(
   if (credentials?.type === 'nosasl' && transport === 'http') {
     throw new TypeError('NoSasl authentication requires TCP transport');
   }
-  const { HiveClient, HiveUtils, auth, connections, thrift } = await loadHiveDriver();
+  const { HiveClient, HiveUtils, auth, connections,
+    thrift } = await loadHiveDriver();
   if (!isHiveThriftNamespace(thrift)) {
     throw new TypeError('HiveServer2 Thrift definitions are unavailable');
   }

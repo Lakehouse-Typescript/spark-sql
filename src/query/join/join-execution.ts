@@ -11,8 +11,10 @@ import type {
 } from '../../query-plan/plan.ts';
 import type { NamedJoinColumns } from './join-output.ts';
 import { hasHashKeys, joinValue } from './join-keys.ts';
-import { columnMatcher, directColumnJoin, matchColumns, matchesRows } from './join-matching.ts';
-import { createJoinMatch, estimatedJoinInputBytes, planJoinInputs, planJoinStorage } from 'spark-typescript/execution';
+import { columnMatcher, directColumnJoin, matchColumns,
+  matchesRows } from './join-matching.ts';
+import { createJoinMatch, estimatedJoinInputBytes, planJoinInputs,
+  planJoinStorage } from 'spark-typescript/execution';
 import {
   factorizedAggregateGroups,
   factorizedAggregateRows,
@@ -97,7 +99,8 @@ function chooseInputs(
       needsPayload: needsBoth || plan.leftSlots.length > 0,
     },
     {
-      relation: right, keys: plan.rightKeys, expressions: plan.rightKeyExpressions,
+      relation: right, keys: plan.rightKeys, expressions:
+        plan.rightKeyExpressions,
       filters: rightFilters, preserve: plan.preserveRight,
       needsPayload: needsBoth || plan.rightSlots.length > 0,
     },
@@ -137,7 +140,8 @@ function matcher(plan: JoinExecutionPlan, inputs: JoinInputPlan): JoinMatch {
       const rightType = right.columns[b]?.type;
       const type = comparisonCoercion([
         !leftType || leftType === 'unknown' ? valueType(leftValue) : leftType,
-        !rightType || rightType === 'unknown' ? valueType(rightValue) : rightType,
+        !rightType || rightType === 'unknown' ? valueType(
+          rightValue) : rightType,
       ]);
       return equal(
         type ? promoteValue(leftValue, type) : leftValue,
@@ -320,11 +324,13 @@ export function executeJoin(plan: JoinExecutionPlan) {
       hashJoin: true, spillLimit: joinSpillLimit(signal), automatic: true,
       spillAvailable: true, availableBytes,
       // Key-only indexes can be much smaller than the full input estimate.
-      buildBytes: inputs.countBuildKeys || inputs.build.estimatedBytes === undefined
+      buildBytes:
+        inputs.countBuildKeys || inputs.build.estimatedBytes === undefined
         ? undefined
         : estimatedJoinInputBytes(
             inputs.build,
-            inputs.buildFilters.length ? filteredSize(inputs.build, inputs.buildFilters) : undefined,
+            inputs.buildFilters.length ? filteredSize(
+              inputs.build, inputs.buildFilters) : undefined,
           ),
     }) === 'spill';
   };

@@ -1,7 +1,9 @@
-import { constantUpdate, type MergeSourceIndex } from 'spark-typescript/execution';
+import { constantUpdate,
+  type MergeSourceIndex } from 'spark-typescript/execution';
 import { createMergeSourceIndex } from 'spark-typescript/execution/spill';
 import { spillPolicy } from '../../runtime/sqlite-spill.ts';
-import { cooperativeYield, cooperativeYieldDue } from '../../runtime/cooperative.ts';
+import { cooperativeYield,
+  cooperativeYieldDue } from '../../runtime/cooperative.ts';
 import {
   invalidArgument, isInvalidValueError, SqlError,
 } from '../../shared/errors.ts';
@@ -203,7 +205,8 @@ async function deleteMutation(
   if (where.op !== 'runtime') {
     nativeWhere = requireIcebergPredicate(where);
   } else if (!request.prepare) {
-    nativeWhere = { op: 'runtime', evaluate: (row) => where.evaluate(sql(row)) };
+    nativeWhere = { op: 'runtime', evaluate:
+      (row) => where.evaluate(sql(row)) };
   }
   if (nativeWhere && table.deleteWhereWithCount) {
     const result = await table.deleteWhereWithCount(nativeWhere, writeOptions);
@@ -406,7 +409,8 @@ async function mergeMutation(
   return table.mergeInto(inputs(), {
     keys: keys.map(({ column }) => [column]),
     nullKeysMatch: keys.map(({ nullsMatch }) => nullsMatch),
-    createSourceIndex: () => createMergeSourceIndex(spillPolicy, readOptions.signal),
+    createSourceIndex: () => createMergeSourceIndex(
+      spillPolicy, readOptions.signal),
     ...(equalSignedZeros && { equalSignedZeros: true }),
     sourceMatchable: (row) => sourcePayload(row[payload]).matchable,
     ...(request.onMatch && {

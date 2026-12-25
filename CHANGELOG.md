@@ -2,7 +2,7 @@
 
 ## 0.2.1 — 2026-12-24
 
-- Push eligible filters below two-input inner joins while preserving outer-join results.
+- Push eligible filters below inner joins and retain outer-join results.
 
 ## 0.2.0
 

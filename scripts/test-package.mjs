@@ -109,7 +109,7 @@ try {
   const manifest = JSON.parse(metadata);
   assert.deepEqual(manifest.dependencies ?? {}, {
     'spark-typescript': '>=0.1.1',
-    '@noble/hashes': '^2.4.0',
+    '@noble/hashes': '>=2.4.0',
   });
   for (const peer of ['apache-arrow', 'ts-spark-connector', 'hive-driver']) {
     assert.equal(manifest.peerDependenciesMeta[peer].optional, true);
@@ -137,7 +137,8 @@ try {
     const db = new SqlSession({ limits: { maxWorkingMemoryBytes: null } });
     db.register('items', {
       ...memorySource(
-        [{ name: 'id', type: 'integer', icebergType: 'int', distinctValues: 2 }],
+        [{ name: 'id', type: 'integer', icebergType: 'int',
+          distinctValues: 2 }],
         [[1], [1], [2]],
       ),
       exposesDecimalCoefficients: true,

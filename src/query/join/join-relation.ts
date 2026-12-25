@@ -1,4 +1,5 @@
-import { estimateJoinOutputRows, estimateJoinOutputBytes, estimatedJoinInputBytes, preferRightBuild } from 'spark-typescript/execution';
+import { estimateJoinOutputRows, estimateJoinOutputBytes,
+  estimatedJoinInputBytes, preferRightBuild } from 'spark-typescript/execution';
 import type { Expr, Join, JoinType } from '../../parser/ast.ts';
 import {
   compileExpression,
@@ -350,7 +351,8 @@ export function joinRelations(
     columns: leftOnly ? visible : named?.columns ?? visible,
     reusableRows,
     estimatedRows,
-    estimatedBytes: estimateJoinOutputBytes(joinModes[type], left, right, estimatedRows),
+    estimatedBytes: estimateJoinOutputBytes(
+      joinModes[type], left, right, estimatedRows),
     supportsRuntimeFilter: canPropagate,
     ...(leftJoinCounts && { leftJoinCounts }),
     plan: {

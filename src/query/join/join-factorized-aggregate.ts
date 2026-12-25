@@ -139,7 +139,8 @@ function factorizedLayout(
     input: requireValue(input, 'Missing factorized aggregate slot'),
   }));
   if (
-    [...(distinct ? [distinct] : []), ...resolved.map(({ input }) => input)].some(
+    [...(distinct ? [distinct] : []), ...resolved.map(
+      ({ input }) => input)].some(
       ({ column }) => ['variant', 'file'].includes(column.type),
     )
   ) {
@@ -376,7 +377,8 @@ function* expandedRows(
 ): Generator<SqlRow, void, unknown> {
   const row = joinedGroupRow(layout, { left, right });
   const distinct = requireValue(layout.distinct, 'Missing distinct slot');
-  const distinctSlot = requireValue(layout.distinctSlot, 'Missing distinct output');
+  const distinctSlot = requireValue(layout.distinctSlot,
+    'Missing distinct output');
   const values = (distinct.side === 'left' ? left : right).distinct.values();
   const count = BigInt(left.count) * BigInt(right.count);
   let first = true;
@@ -531,17 +533,20 @@ export function factorizedCountGroups(plan: JoinExecutionPlan) {
     return (async function* () {
       const memory = workingMemory(signal)?.reserve('FactorizedAggregateJoin');
       try {
-        const summaries = await summarizeBothSides(plan, layout, memory, signal);
+        const summaries = await summarizeBothSides(
+          plan, layout, memory, signal);
         const results = new Map<HashKey, FactorizedResult>();
         let visited = 0;
         for (const pair of matchingGroups(summaries.left, summaries.right)) {
           addResultPair(results, layout, pair, memory);
           if (signal && ++visited % cooperativeYieldInterval === 0 &&
-              cooperativeYieldsEnabled(signal)) {await cooperativeYield(signal);}
+              cooperativeYieldsEnabled(
+                signal)) {await cooperativeYield(signal);}
         }
         for (const result of results.values()) {
           signal?.throwIfAborted();
-          yield { row: result.row, rowCount: result.rowCount, distinctCount: 0n };
+          yield { row: result.row, rowCount:
+            result.rowCount, distinctCount: 0n };
         }
       } finally {
         memory?.release();
@@ -551,7 +556,7 @@ export function factorizedCountGroups(plan: JoinExecutionPlan) {
 }
 
 /** Signals that the ordinary join must handle a numeric reduction. */
-export class FactorizedJoinFallback extends Error {}
+export const factorizedJoinFallback = Symbol('regular join');
 
 export function factorizedNumericGroups(plan: JoinExecutionPlan) {
   if (!factorizedPlan(plan)) {return;}
@@ -573,13 +578,13 @@ export function factorizedNumericGroups(plan: JoinExecutionPlan) {
         if (value === null) {return null;}
         if (decimal) {
           if (!isDecimal(value) || value.scale > decimal.scale) {
-            throw new FactorizedJoinFallback();
+            throw factorizedJoinFallback;
           }
           return value.coefficient * 10n ** BigInt(decimal.scale - value.scale);
         }
         if (typeof value !== 'bigint' &&
             (typeof value !== 'number' || !Number.isSafeInteger(value))) {
-          throw new FactorizedJoinFallback();
+          throw factorizedJoinFallback;
         }
         return exactInteger(value);
       },
@@ -587,7 +592,8 @@ export function factorizedNumericGroups(plan: JoinExecutionPlan) {
     return (async function* () {
       const memory = workingMemory(signal)?.reserve('FactorizedAggregateJoin');
       try {
-        const summaries = await summarizeBothSides(plan, layout, memory, signal, numeric);
+        const summaries = await summarizeBothSides(
+          plan, layout, memory, signal, numeric);
         const results = new Map<string, {
           row: SqlRow; count: bigint; sum: bigint | null; absolute: bigint;
         }>();
@@ -612,16 +618,18 @@ export function factorizedNumericGroups(plan: JoinExecutionPlan) {
             result.absolute += side.numeric.absolute * copies;
             const limit = decimal?.maxAbsoluteSum ?? (1n << 63n) - 1n;
             if (result.absolute > limit) {
-              throw new FactorizedJoinFallback();
+              throw factorizedJoinFallback;
             }
           }
           if (signal && ++visited % cooperativeYieldInterval === 0 &&
-              cooperativeYieldsEnabled(signal)) {await cooperativeYield(signal);}
+              cooperativeYieldsEnabled(
+                signal)) {await cooperativeYield(signal);}
         }
         for (const { row, count, sum } of results.values()) {
           signal?.throwIfAborted();
           yield { row, rowCount: count,
-            sum: sum === null || !decimal ? sum : decimalValue(sum, decimal.scale) };
+            sum: sum === null || !decimal ? sum : decimalValue(
+              sum, decimal.scale) };
         }
       } finally {
         memory?.release();

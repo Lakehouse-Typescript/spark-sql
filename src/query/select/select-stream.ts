@@ -137,7 +137,7 @@ export function filterColumnBatches(
   );
 }
 
-/** Consume borrowed projections synchronously and copy only new distinct values. */
+/** Consume borrowed projections synchronously and copy only distinct values. */
 export async function* distinctProjection(
   input: AsyncIterable<RowBatch, unknown, unknown>,
   signal?: AbortSignal,
@@ -145,10 +145,12 @@ export async function* distinctProjection(
   const seen = new Set<string>();
   const memory = workingMemory(signal)?.reserve('Distinct');
   try {
-    const keep = (row: SqlRow) => addMemoryTrackedSetValue(seen, rowKey(row), memory);
+    const keep = (row: SqlRow) => addMemoryTrackedSetValue(
+      seen, rowKey(row), memory);
     const batches = transformBatches(
       input,
-      batch => mapBatch(filterBatch(batch, keep, signal), canonicalDistinctRow, signal),
+      batch => mapBatch(filterBatch(batch, keep,
+        signal), canonicalDistinctRow, signal),
       signal,
       false,
     );
