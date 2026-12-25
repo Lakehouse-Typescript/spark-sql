@@ -8,6 +8,7 @@
 ## Connect to other engines and tables
 
 - Send queries to Apache Spark through Spark Connect or Spark Thrift Server.
+- Decode Arrow IPC batches returned by Spark Connect with `arrow-typescript`.
 - Add the optional Iceberg adapter to read an Iceberg table from a session.
 
 ## Control result delivery
