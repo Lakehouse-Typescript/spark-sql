@@ -215,6 +215,22 @@ Arguments are signed 64-bit integer literals. A negative step generates a
 descending sequence. The engine generates the `BIGINT` column `id` in batches
 and can stop early for a limit.
 
+## Choose a row budget
+
+`session.query(sql, { maxResultRows: 100 })` raises `SqlLimitError` when
+the result exceeds 100 rows. Pass the same option to `stream` or
+`streamBatches` for a ceiling on the entire stream across batches. Handle
+errors while iterating because earlier rows may already have reached you.
+
+| Session `limits.maxResultRows` | `query` | `stream` and `streamBatches` |
+| --- | --- | --- |
+| Full access | Bounds collected rows | Pass a per-call ceiling |
+| Restricted access | Bounds collected rows | Bounds total output |
+
+When both budgets apply, the smaller one wins. Use SQL `LIMIT 100` for a
+successful result containing at most 100 rows. `batchSize` controls the
+size of individual batches.
+
 ## Development
 
 Run `npm ci`, then `npm run build`. Use `npm run lint` for source checks
