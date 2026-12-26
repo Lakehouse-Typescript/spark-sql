@@ -112,8 +112,12 @@ as SQL queries.
 
 ## Connect to Apache Spark
 
+Local SQL runs with `spark-sql` alone. For Spark Connect, install the connector
+and Arrow, then check the import locally before starting a session.
+
 ```sh
 npm install spark-sql ts-spark-connector arrow-typescript
+node --input-type=module -e "await import('spark-sql/connect')"
 ```
 
 Spark Connect offers remote access to a Spark session. Start a Spark Connect
@@ -142,8 +146,12 @@ results, and server setup.
 
 ## Connect through Spark Thrift Server
 
+Install `hive-driver` for both TypeScript declarations and runtime connections.
+Check the driver directly because the adapter loads it when you connect.
+
 ```sh
 npm install spark-sql hive-driver
+node --input-type=module -e "await import('spark-sql/thrift'); await import('hive-driver')"
 ```
 
 Spark Thrift Server provides a SQL connection through HiveServer2. The example
