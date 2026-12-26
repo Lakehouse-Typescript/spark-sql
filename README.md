@@ -1,19 +1,16 @@
-# spark-sql
+# Spark SQL — Embedded queries and Spark Connect for TypeScript
+
+Run Spark SQL in TypeScript and JavaScript with an embedded engine or connect to an Apache Spark cluster. Choose Spark Connect or Spark Thrift Server for remote queries and add Apache Iceberg tables through the optional adapter.
 
 [![npm version][npm-version]][npm-package]
 [![weekly downloads][npm-weekly]][npm-package]
 [![license][npm-license]][license]
 [![TypeScript types][npm-types]][npm-package]
 
-Node.js 22.15.0+ · [npm][lh-pkg] · [Ecosystem][lh-hub]
-
-Run Spark-compatible SQL in TypeScript and JavaScript. Use the embedded engine
-for local queries, connect to Apache Spark with Spark Connect or Spark Thrift
-Server, and add Iceberg table support with the optional adapter.
+Node.js 22.15.0+ · [`spark-sql` on npm][lh-pkg] · [Ecosystem][lh-hub]
 
 [Quick start](#embedded-sql) · [Features](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md) · [API guide](docs/api.md) ·
 [Development](#development) · [License](#license)
-
 
 Requires Node.js 22.15.0 or later.
 

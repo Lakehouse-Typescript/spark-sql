@@ -1,5 +1,7 @@
 # Spark SQL features
 
+[Quick start](README.md#embedded-sql) · [spark-sql](README.md)
+
 ## Query local data
 
 - Register in-memory tables with `SqlSession` and run SQL against them.
