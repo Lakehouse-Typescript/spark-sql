@@ -51,9 +51,9 @@ fractional values toward zero, matching Substrait.
 Integer division supports `i32_i32` and `i64_i64`; floating division supports
 `fp32_fp32` and `fp64_fp64`. Modulus supports `i32_i32` and `i64_i64`.
 
-The adapter reports unsupported relations, function extensions, signatures,
-and explicit function options with `SqlError` code `UNSUPPORTED_FEATURE`.
-This makes unsupported plan elements straightforward to detect and handle.
+Catch `SqlError` with code `UNSUPPORTED_FEATURE` to identify relations,
+function extensions, signatures, or explicit function options outside the
+adapter’s supported set.
 
 ## Example
 
