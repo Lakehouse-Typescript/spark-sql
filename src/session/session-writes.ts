@@ -364,10 +364,12 @@ export async function insertRows(
     ...staticPartitions.map(({ column }) => column),
   ];
   const read = source.columnBatches;
+  const columnBatches = read && (() => read.call(
+    source, signal, undefined, undefined, 'sequential',
+  ));
   const rows = writeInput<SqlValue>(
     () => source.rows(signal),
-    read && (() => read.call(source, signal,
-      undefined, undefined, 'sequential')),
+    columnBatches,
     staticPartitions.map(({ value }) => value),
   );
   signal?.throwIfAborted();
@@ -375,6 +377,7 @@ export async function insertRows(
     columns: outputColumns,
     sourceColumns,
     rows,
+    ...(columnBatches && !staticPartitions.length && { columnBatches }),
     ...(overwriteByRowFilter && {
       overwriteByRowFilter,
     }),

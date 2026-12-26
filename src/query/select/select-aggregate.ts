@@ -389,7 +389,12 @@ export function aggregateExecutor(
         try {
           yield* reduced;
         } catch (error) {
-          if (!(error instanceof PartitionExpressionFallback)) {throw error;}
+          // SQL and its provider can load separate runtime installations.
+          if (!(error instanceof PartitionExpressionFallback) &&
+              !(error instanceof Error && 'code' in error &&
+                error.code === 'PARTITION_EXPRESSION_FALLBACK')) {
+            throw error;
+          }
           yield* aggregation.execute(input, signal, inputBatches);
         }
       })();

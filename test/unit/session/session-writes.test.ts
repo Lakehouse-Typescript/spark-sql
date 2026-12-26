@@ -558,3 +558,21 @@ test('validates static partition values and nullable partition columns', async (
   );
   assert.deepEqual(decimalRows, []);
 });
+
+test('a writer can consume borrowed source columns directly', async () => {
+  const rows: SqlRow[] = [];
+  const db = new SqlSession().register('input_data', memorySource([
+    { name: 'id', type: 'integer' }, { name: 'label', type: 'string' },
+  ], [[1, 'first'], [2, 'second']]));
+  db.register('items', writableTable(async (request) => {
+    assert.ok(request.columnBatches);
+    for await (const batch of request.columnBatches()) {
+      for (let i = 0; i < batch.rowCount; i++) {
+        rows.push(batch.vectors.map(vector => vector.get(i)));
+      }
+    }
+    return { rowsWritten: BigInt(rows.length) };
+  }));
+  await db.execute('INSERT INTO items SELECT * FROM input_data');
+  assert.deepEqual(rows, [[1, 'first'], [2, 'second']]);
+});

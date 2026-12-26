@@ -152,6 +152,8 @@ export interface AppendRequest {
   readonly columns: readonly IcebergColumn[];
   readonly sourceColumns?: readonly IcebergColumn[] | undefined;
   readonly rows: AsyncIterable<SqlRow, unknown, unknown>;
+  /** Borrow one batch at a time as an alternative to consuming rows. */
+  readonly columnBatches?: () => AsyncIterable<ColumnBatch, unknown, unknown>;
   readonly overwriteByRowFilter?: IcebergPredicate | true | undefined;
   readonly staticPartitionColumns?: readonly string[] | undefined;
   readonly partitionSpecColumns?: readonly string[] | undefined;
