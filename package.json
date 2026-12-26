@@ -1,6 +1,6 @@
 {
   "name": "spark-sql",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Run Spark SQL in TypeScript and JavaScript with an embedded engine or connect to an Apache Spark cluster.",
   "repository": {
     "type": "git",
