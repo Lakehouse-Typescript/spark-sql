@@ -1,6 +1,8 @@
 # Spark SQL — Embedded queries and Spark Connect for TypeScript
 
-Run Spark SQL in TypeScript and JavaScript with an embedded engine or connect to an Apache Spark cluster. Choose Spark Connect or Spark Thrift Server for remote queries and add Apache Iceberg tables through the optional adapter.
+Run Spark SQL locally in TypeScript and JavaScript, or query a cluster over
+Spark Connect or Spark Thrift Server. The optional Iceberg adapter lets you
+register Apache Iceberg tables in an embedded session.
 
 [![npm version][npm-version]][npm-package]
 [![weekly downloads][npm-weekly]][npm-package]
@@ -9,7 +11,7 @@ Run Spark SQL in TypeScript and JavaScript with an embedded engine or connect to
 
 Node.js 22.15.0+ · [`spark-sql` on npm][lh-pkg] · [Ecosystem][lh-hub]
 
-[Quick start](#embedded-sql) · [Features](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md) · [API guide](docs/api.md) ·
+[Quick start](#embedded-sql) · [Features][features] · [API guide](docs/api.md) ·
 [Development](#development) · [License](#license)
 
 Requires Node.js 22.15.0 or later.
@@ -22,9 +24,8 @@ Install the package with npm:
 npm install spark-sql
 ```
 
-Create a session over in-memory data and run a query:
-
-Save this as `example.mjs` and run `node example.mjs`.
+Save this as `example.mjs` and run `node example.mjs`. The session reads
+three rows in memory and counts events with IDs of at least 2 by category.
 
 ```js
 import { SqlSession, memorySource } from 'spark-sql';
@@ -60,6 +61,10 @@ The output contains exact `bigint` counts:
 ```text
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
+
+Change `parameters: [2]` to `parameters: [3]` and run it again. Only
+`[ 'view', 1n ]` remains. The SQL stays the same because the value is bound
+to `$1` at execution time.
 
 For a local file example, open the [ecosystem guides][lh-hub] and choose
 **Read Delta rows with Spark and Iceberg**. The walkthrough creates a table
@@ -148,7 +153,8 @@ Check the driver directly because the adapter loads it when you connect.
 
 ```sh
 npm install spark-sql hive-driver
-node --input-type=module -e "await import('spark-sql/thrift'); await import('hive-driver')"
+node --input-type=module -e "await import('spark-sql/thrift')"
+node --input-type=module -e "await import('hive-driver')"
 ```
 
 Spark Thrift Server provides a SQL connection through HiveServer2. The example
@@ -222,9 +228,10 @@ and can stop early for a limit.
 
 ## Stop a read early
 
-Pass `{ signal }` to `query`, `stream` or `streamBatches` to tie the read to the caller’s lifetime.
-An already aborted signal rejects with the caller’s reason. For a successful partial
-read, break out of the loop to close the iterator. The session stays usable for the next query.
+Pass `{ signal }` to `query`, `stream`, or `streamBatches` to cancel a read
+when the caller stops waiting. An already aborted signal rejects with the
+caller’s reason. For a successful partial read, break out of the loop to
+close the iterator. You can reuse the session for the next query.
 
 ```js
 const result = await session.stream('SELECT 1 AS id UNION ALL SELECT 2 AS id');
@@ -271,6 +278,8 @@ Apache Spark.
 
 [Apache License 2.0](./LICENSE)
 
+[features]:
+https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md
 [npm-version]: https://img.shields.io/npm/v/spark-sql
 [npm-weekly]: https://img.shields.io/npm/dw/spark-sql
 [npm-license]: https://img.shields.io/npm/l/spark-sql
