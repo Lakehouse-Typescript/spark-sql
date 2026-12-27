@@ -11,10 +11,9 @@ register Apache Iceberg tables in an embedded session.
 
 Node.js 22.15.0+ · [`spark-sql` on npm][lh-pkg] · [Ecosystem][lh-hub]
 
-[Quick start](#embedded-sql) · [Features][features] · [API guide](docs/api.md) ·
-[Development](#development) · [License](#license)
-
-Requires Node.js 22.15.0 or later.
+[Quick start](#embedded-sql) · [Connect to Spark](#connect-to-apache-spark) ·
+[SQL compatibility](#sql-compatibility) · [Features][features] ·
+[API guide](docs/api.md) · [Development](#development) · [License](#license)
 
 ## Embedded SQL
 
@@ -247,6 +246,10 @@ a unique alias. Each record keeps SQL values such as `bigint`, decimals and
 after advancing. Pass the same `{ signal }` to the query and `namedRows`
 to stop both upstream work and iteration within a batch.
 
+Use `namedRows(result, { columns: ['id', 'status'] })` to choose the fields
+for each record. With columnar batches, the adapter reads only the selected
+vectors. An empty list yields one empty object per row.
+
 ```js
 import { namedRows, SqlSession } from 'spark-sql';
 
@@ -256,6 +259,25 @@ for await (const order of namedRows(result)) {
   console.log(order.id, order.status); // 7 paid
 }
 ```
+
+### Read a page from another SQL engine
+
+For a Trino query page, pass its column labels and positional values directly
+to `namedRows`. This example uses the same shape with local data.
+
+```js
+const page = {
+  columns: [{ name: 'id' }, { name: 'note' }],
+  data: [[9007199254740993n, null]],
+};
+const rows = namedRows({ columns: page.columns, rows: page.data });
+for await (const row of rows) {
+  console.log(row.id, row.note); // 9007199254740993n null
+}
+```
+
+Check each page for a query error before reading its data. Follow
+`nextPage` until the query finishes.
 
 ## Stop a read early
 

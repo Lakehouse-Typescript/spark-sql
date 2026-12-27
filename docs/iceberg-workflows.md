@@ -134,7 +134,7 @@ The new session uses the refreshed schema and snapshot metadata for its scans.
 - **07 Customers with no orders**
   Use `NOT EXISTS` to find customers who have not placed an order.
 - **08 Find unknown products in orders**
-  Find order lines whose product code (`SKU`) is missing from the product table.
+  Find order lines that need a matching product code (`SKU`) in the catalog.
 - **09 Products with no sales**
   Keep products with no matching orders while filtering the order data.
 - **10 Group orders by value**

@@ -166,8 +166,8 @@ and Iceberg table behavior.
 - **Set operations**
   `UNION`, `INTERSECT`, and `EXCEPT` convert compatible columns from both
   queries to one type. For example, an integer and a string resolve to
-  `BIGINT`; a decimal and a string resolve to `DOUBLE`. Text that cannot be
-  converted raises an error.
+  `BIGINT`. A decimal and a string resolve to `DOUBLE`. Use numeric text
+  for these conversions. Other text raises a conversion error.
 - **Inline tables**
   Use `FROM VALUES (1, 'open'), (2, 'closed') AS statuses(id, label)` to make
   a table inside a query. If you leave out column names, SQL uses `col1`,
@@ -234,7 +234,7 @@ and Iceberg table behavior.
 - **Date comparisons**
   When a comparison uses a `DATE`, SQL converts string values to dates. This
   applies to joins, `IN`, and `BETWEEN`. A constant date can help Iceberg skip
-  files that cannot match.
+  files whose date ranges fall outside the filter.
 - **Intervals**
   SQL supports ANSI and Spark interval literals with multiple units, calendar
   and duration math, `EXTRACT`, and time-based `RANGE` windows. TypeScript
