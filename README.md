@@ -70,6 +70,19 @@ For a local file example, open the [ecosystem guides][lh-hub] and choose
 **Read Delta rows with Spark and Iceberg**. The walkthrough creates a table
 and queries it with `SparkSession` from `spark-typescript/sql`.
 
+### Read a field from JSON
+
+Reuse `session` from the example above. Bind the document as a parameter
+and select just the field the caller needs. The result is `[['東京']]`.
+
+```js
+const city = await session.query(
+  "SELECT variant_get(parse_json($1), '$.city', 'string') AS city",
+  { parameters: [JSON.stringify({ city: '東京', visits: 3 })] },
+);
+console.log(city.rows);
+```
+
 ## Substrait plans
 
 Execute a Substrait plan against tables registered in the session:
