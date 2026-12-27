@@ -32,6 +32,14 @@ function decimalString(value: string, scale: number): string {
     padded.slice(split);
 }
 
+function isRow(value: unknown): value is Row {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
 function readValue(value: unknown, type: DataType): unknown {
   if (value == null) {return null;}
   if (type === 'date32' || type === 'date64') {
@@ -42,21 +50,36 @@ function readValue(value: unknown, type: DataType): unknown {
   }
   if (typeof type === 'string') {return value;}
   switch (type.kind) {
-    case 'timestamp': return timestampString(value as bigint, type.unit);
+    case 'timestamp':
+      if (typeof value !== 'bigint') {
+        throw new TypeError('Invalid Arrow timestamp');
+      }
+      return timestampString(value, type.unit);
     case 'decimal': return decimalString(String(value), type.scale);
     case 'struct':
+      if (!isRow(value)) {throw new TypeError('Invalid Arrow struct');}
       return Object.fromEntries(type.fields.map((f) =>
-        [f.name, readValue((value as Row)[f.name], f.type)]));
+        [f.name, readValue(value[f.name], f.type)]));
     case 'list': case 'largeList': case 'fixedSizeList':
-      return (value as unknown[]).map((v) => readValue(v, type.child.type));
+      if (!isList(value)) {throw new TypeError('Invalid Arrow list');}
+      return value.map(v => readValue(v, type.child.type));
     case 'map': {
       const entry = type.child.type;
       if (typeof entry !== 'object' || entry.kind !== 'struct') {
         throw new TypeError('Invalid Arrow map');
       }
-      return new Map((value as [unknown, unknown][]).map(([k, v]) =>
-        [readValue(k, entry.fields[0]!.type),
-          readValue(v, entry.fields[1]!.type)]));
+      const [key, item] = entry.fields;
+      if (!key || !item || !isList(value)) {
+        throw new TypeError('Invalid Arrow map');
+      }
+      const result = new Map<unknown, unknown>();
+      for (const pair of value) {
+        if (!isList(pair) || pair.length !== 2) {
+          throw new TypeError('Invalid Arrow map entry');
+        }
+        result.set(readValue(pair[0], key.type), readValue(pair[1], item.type));
+      }
+      return result;
     }
     default: return value;
   }
@@ -64,23 +87,28 @@ function readValue(value: unknown, type: DataType): unknown {
 
 /** Decode Spark Connect Arrow batches while preserving timestamp precision. */
 export async function* readSparkRows(
-  batches: AsyncIterable<Uint8Array> | Iterable<Uint8Array>,
-): AsyncGenerator<Row> {
+  batches: AsyncIterable<Uint8Array, unknown, unknown> |
+    Iterable<Uint8Array, unknown, unknown>,
+): AsyncGenerator<Row, void, unknown> {
   for await (const bytes of batches) {
     const table = tableFromIPC(bytes);
     const names = table.schema.fields.map((field) => field.name);
     if (new Set(names).size !== names.length) {
       throw new TypeError('Spark returned duplicate column names');
     }
-    const shape = Object.fromEntries(names.map(name => [name, null] as const));
+    const shape = Object.fromEntries(names.map<[string, null]>(
+      name => [name, null],
+    ));
     for (const batch of table.batches) {
+      const columns = table.schema.fields.map((field, index) => {
+        const vector = batch.columns[index];
+        if (!vector) {throw new TypeError('Missing Arrow column');}
+        return { field, vector };
+      });
       for (let index = 0; index < batch.numRows; index += 1) {
         const row: Row = { ...shape };
-        for (let column = 0; column < names.length; column++) {
-          const field = table.schema.fields[column]!;
-          row[field.name] = readValue(
-            batch.columns[column]!.get(index), field.type,
-          );
+        for (const { field, vector } of columns) {
+          row[field.name] = readValue(vector.get(index), field.type);
         }
         yield row;
       }

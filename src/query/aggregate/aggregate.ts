@@ -173,7 +173,8 @@ function vectorExecution(
       }
     };
   }
-  const cursor = { vectors: [] as readonly ColumnVector[], index: 0 };
+  const cursor: { vectors: readonly ColumnVector[]; index: number } =
+    { vectors: [], index: 0 };
   const add = (
     group: Group,
     columns: readonly ColumnVector[],
@@ -195,17 +196,10 @@ function vectorExecution(
       );
     }
   };
-  const collectDirect = (
-      input: AsyncIterable<ColumnBatch, unknown, unknown>,
-      signal: AbortSignal | undefined,
-      memory: MemoryReservation | undefined,
-    ) =>
-      groupColumnBatches(
-        indices!, context.columns, initial, add,
-          undefined, undefined, undefined, indices!,
-      )(
-        input, signal, Infinity, memory,
-      )
+  const collectDirect = indices && groupColumnBatches(
+    indices, context.columns, initial, add,
+    undefined, undefined, undefined, indices,
+  );
   const collectExpressions = (
     input: AsyncIterable<ColumnBatch, unknown, unknown>,
     signal: AbortSignal | undefined,
@@ -216,7 +210,6 @@ function vectorExecution(
     expressionColumnSlots(grouping.keys, context), keyTypes,
     grouping.keys.map(expr => compileColumnExpression(expr, context)), keep,
   )(input, signal, memory);
-  const collect = indices ? collectDirect : collectExpressions;
   return async function* (
     input: AsyncIterable<ColumnBatch, unknown, unknown>,
     signal?: AbortSignal,
@@ -225,8 +218,9 @@ function vectorExecution(
     const memory = workingMemory(signal)?.reserve('Aggregate');
     try {
       const groups = requireValue(
-        await (keep ? collectExpressions(input, signal,
-          memory, keep) : collect(input, signal, memory)),
+        await (collectDirect && !keep
+          ? collectDirect(input, signal, Infinity, memory)
+          : collectExpressions(input, signal, memory, keep)),
         'Aggregate group collection did not complete',
       );
       for (const group of groups) {

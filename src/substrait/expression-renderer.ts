@@ -58,13 +58,9 @@ function renderDecimalLiteral(
   ) {
     return;
   }
-  let unscaled = 0n;
-  for (let i = 15; i >= 0; i -= 1) {
-    unscaled = (unscaled << 8n) | BigInt(bytes[i]!);
-  }
-  if (bytes[15]! & 0x80) {
-    unscaled -= 1n << 128n;
-  }
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const unscaled = (view.getBigInt64(8, true) << 64n) |
+    view.getBigUint64(0, true);
   const sign = unscaled < 0n ? '-' : '';
   const digits = (unscaled < 0n ? -unscaled : unscaled)
     .toString()

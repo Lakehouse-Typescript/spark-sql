@@ -2,6 +2,7 @@ import { invalidArgument, SqlError } from '../shared/errors.ts';
 
 /** Top-level structure accepted by SqlSession.querySubstrait. */
 export interface SubstraitPlanLike {
+  readonly version?: unknown;
   readonly relations: readonly unknown[];
   readonly extensionUrns?: readonly unknown[] | undefined;
   readonly extensions?: readonly unknown[] | undefined;

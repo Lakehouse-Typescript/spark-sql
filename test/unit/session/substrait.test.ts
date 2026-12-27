@@ -7,15 +7,22 @@ import {
   SqlSession,
 } from '../../../src/index.ts';
 import type { SubstraitPlanLike } from '../../../src/index.ts';
+import {
+  renderExpression,
+} from '../../../src/substrait/expression-renderer.ts';
 import { substraitPlanToSql } from '../../../src/substrait/plan-to-sql.ts';
 
+function readPlan(name: string): SubstraitPlanLike {
+  const path = new URL('../../data/substrait/' + name, import.meta.url);
+  const plan: unknown = JSON.parse(readFileSync(path, 'utf8'));
+  assert(plan && typeof plan === 'object' && 'relations' in plan);
+  assert(Array.isArray(plan.relations));
+  const relations: readonly unknown[] = plan.relations;
+  return { ...plan, relations };
+}
+
 test('executes a DataFusion 56 plan with name-only functions and read projections', async () => {
-  const plan = JSON.parse(
-    readFileSync(
-      new URL('../../data/substrait/datafusion-56-plan.json', import.meta.url),
-      'utf8',
-    ),
-  ) as SubstraitPlanLike;
+  const plan = readPlan('datafusion-56-plan.json');
   const db = new SqlSession().register(
     'orders',
     memorySource(
@@ -44,7 +51,7 @@ test('executes a DataFusion 56 plan with name-only functions and read projection
     db.querySubstrait({
       ...plan,
       version: { major: 0, minor: 85, producer: 'other' },
-    } as SubstraitPlanLike),
+    }),
     { sqlCode: 'INVALID_ARGUMENT' },
   );
 });
@@ -89,15 +96,7 @@ test('executes DataFusion conditional and subquery expressions', async () => {
     in: [[2n]],
   };
   for (const [name, rows] of Object.entries(expected)) {
-    const plan = JSON.parse(
-      readFileSync(
-        new URL(
-          `../../data/substrait/datafusion-56-${name}-plan.json`,
-          import.meta.url,
-        ),
-        'utf8',
-      ),
-    ) as SubstraitPlanLike;
+    const plan = readPlan('datafusion-56-' + name + '-plan.json');
     assert.deepEqual((await db.querySubstrait(plan)).rows, rows, name);
   }
 });
@@ -1012,3 +1011,21 @@ test(
     );
   },
 );
+
+test('renders signed 128-bit decimals from an offset byte view', () => {
+  const storage = new Uint8Array(24).fill(0xcc);
+  const bytes = storage.subarray(3, 19);
+  const render = () => renderExpression({
+    kind: 'literal',
+    literalType: 'decimal',
+    value: { value: bytes, precision: 20, scale: 2 },
+  }, () => assert.fail('Unexpected field'), new Map(), 'literal');
+
+  bytes.fill(0);
+  bytes[0] = 1;
+  bytes[8] = 1;
+  assert.equal(render(), "CAST('184467440737095516.17' AS DECIMAL(20, 2))");
+  bytes[0] = 0;
+  bytes.fill(0xff, 8);
+  assert.equal(render(), "CAST('-184467440737095516.16' AS DECIMAL(20, 2))");
+});

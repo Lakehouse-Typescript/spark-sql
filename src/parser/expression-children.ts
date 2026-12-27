@@ -103,14 +103,19 @@ function visitReferences(
   function visit(current: Expr): void {
     if (current.type === 'ref') {
       const [root, ...path] = referenceParts(current);
+      if (root === undefined) {return visitReference(current);}
+      const key = identifierKey(root);
       for (let scope = scopes.length - 1; scope >= 0; scope--) {
-        const lambda = scopes[scope]!;
+        const lambda = scopes[scope];
+        if (!lambda) {continue;}
         const index = lambda.parameters.findIndex((name) =>
-          identifierKey(name) === identifierKey(root!),
+          identifierKey(name) === key,
         );
         if (index !== -1) {
+          const id = scopeIds.get(lambda);
+          if (id === undefined) {continue;}
           visitReference(current, {
-            lambda, scope: scopeIds.get(lambda)!, index, path,
+            lambda, scope: id, index, path,
           });
           return;
         }

@@ -66,10 +66,11 @@ export function isHigherOrder(expression: ExprCall): boolean {
 }
 
 function valueType(
-  expression: Expr,
+  expression: Expr | undefined,
   context: ExpressionContext,
   readers: ExpressionTypeReaders,
 ): ValueType {
+  if (!expression) {throw invalidArgument('Missing function argument');}
   const type = readers.typeOf(expression, context);
   return {
     type,
@@ -129,7 +130,8 @@ function bindLambda(
     if (binding.lambda !== expression) {
       continue;
     }
-    let value = lambdaArguments[binding.index] ?? { type: 'unknown' as const };
+    let value: ValueType = lambdaArguments[binding.index] ??
+      { type: 'unknown' };
     for (const part of binding.path) {
       const nested = icebergNestedType(value.field);
       if (value.type !== 'struct' && value.type !== 'unknown') {
@@ -209,7 +211,7 @@ function foldPlan(
   source: ValueType,
 ): HigherOrderPlan {
   const element = listElement(source, name);
-  const initial = valueType(args[1]!, context, readers);
+  const initial = valueType(args[1], context, readers);
   const merge = bindLambda(args[2], [initial, element], context, name);
   const merged = valueType(merge.expression.body, merge.context, readers);
   if (
@@ -239,7 +241,7 @@ function mapZipPlan(
   source: ValueType,
 ): HigherOrderPlan {
   const [key, value] = mapElements(name, source);
-  const second = valueType(args[1]!, context, readers);
+  const second = valueType(args[1], context, readers);
   const [otherKey, otherValue] = mapElements(name, second);
   if (
     key.type !== 'unknown' &&
@@ -272,7 +274,7 @@ function computeHigherOrderPlan(
   ) {
     throw invalidArgument(`Invalid arguments for ${name.toUpperCase()}`);
   }
-  const source = valueType(args[0]!, context, readers);
+  const source = valueType(args[0], context, readers);
   const lambda = (
     index: number,
     types: readonly ValueType[],
@@ -313,7 +315,7 @@ function computeHigherOrderPlan(
     return foldPlan(args, context, readers, name, source);
   }
   if (name === 'zip_with') {
-    const second = valueType(args[1]!, context, readers);
+    const second = valueType(args[1], context, readers);
     const bound = lambda(2, [
       listElement(source, name),
       listElement(second, name),

@@ -71,7 +71,7 @@ export function functionDetails(
     name: separator === -1 ? fn.name : fn.name.slice(0, separator),
     signature: separator === -1 ? '' : fn.name.slice(separator + 1),
     urn: fn.urn,
-    ...(fn.dataFusion ? { dataFusion: true as const } : {}),
+    ...(fn.dataFusion && { dataFusion: fn.dataFusion }),
   };
 }
 
@@ -87,18 +87,11 @@ export function dataFusionSignature(
   ) {
     return fn;
   }
-  const kind = Reflect.get(outputType, 'kind');
-  let name: unknown;
-  if (typeof kind === 'string') {
-    name = kind;
-  } else if (typeof kind === 'object' && kind !== null) {
-    name = Reflect.get(kind, 'case');
-  }
+  const kind = 'kind' in outputType ? outputType.kind : undefined;
+  const union = typeof kind === 'object' && kind !== null ? kind : undefined;
+  const name = union && 'case' in union ? union.case : kind;
   if (name === 'decimal') {
-    const decimal =
-      typeof kind === 'string'
-        ? outputType
-        : Reflect.get(kind as object, 'value');
+    const decimal = union ? object(union, 'decimal result').value : outputType;
     const type = object(decimal, 'decimal result type');
     const precision = index(type.precision, 'decimal result precision');
     const scale = index(type.scale, 'decimal result scale');
@@ -196,23 +189,14 @@ function renderArithmetic(
   path: string,
 ): string {
   requireUrn(fn, [functionUrn.arithmetic], path);
-  if (
-    fn.signature === 'decimal' &&
-    fn.resultType &&
-    ['add', 'subtract', 'multiply', 'divide'].includes(fn.name)
-  ) {
+  const operator = fn.name === 'divide' ? '/' : arithmeticOperators[fn.name];
+  if (fn.signature === 'decimal' && fn.resultType &&
+      typeof operator === 'string') {
     if (args.length !== 2) {
       throw invalidArgument(
         `Substrait ${path} ${fn.name} requires two arguments`,
       );
     }
-    const operators: Readonly<Record<string, string>> = {
-      add: '+',
-      subtract: '-',
-      multiply: '*',
-      divide: '/',
-    };
-    const operator = operators[fn.name]!;
     return `CAST((${args[0]} ${operator} ${args[1]}) AS ${fn.resultType})`;
   }
   if (fn.name === 'divide') {
@@ -237,8 +221,7 @@ function renderArithmetic(
     }
     return `ABS(${args[0]})`;
   }
-  const operator = arithmeticOperators[fn.name];
-  if (operator === undefined) {
+  if (typeof operator !== 'string') {
     unsupported(`arithmetic function ${fn.name} is not supported`);
   }
   if (args.length !== 2) {

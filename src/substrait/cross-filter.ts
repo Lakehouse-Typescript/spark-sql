@@ -37,7 +37,13 @@ function readColumns(leaf: SqlRecord, leafPath: string): string[] {
           object(emit.value, leafPath).outputMapping,
           leafPath,
         );
-        columns = mapping.map((raw) => columns[index(raw, leafPath)]!);
+        columns = mapping.map(raw => {
+          const column = columns[index(raw, leafPath)];
+          if (column === undefined) {
+            throw invalidArgument('Substrait field index is out of range');
+          }
+          return column;
+        });
       }
     }
   }

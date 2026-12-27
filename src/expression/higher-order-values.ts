@@ -35,10 +35,7 @@ function uniqueMap(entries: [SqlValue, SqlValue][]): SqlMap {
 
 function mapZip(left: SqlMap, right: SqlMap, combine: Lambda): SqlMap {
   const other = new Map(
-    right.entries.map(([key, value]) => [
-      keyPart(key),
-      [key, value] as const,
-    ]),
+    right.entries.map(entry => [keyPart(entry[0]), entry]),
   );
   const entries: [SqlValue, SqlValue][] = [];
   for (const [key, value] of left.entries) {
@@ -64,7 +61,8 @@ export function evaluateHigherOrder(
   if (source === null) {
     return null;
   }
-  const apply = lambdas[0]!;
+  const [apply] = lambdas;
+  if (!apply) {throw invalidArgument('Missing lambda expression');}
   switch (name) {
     case 'transform':
       return {

@@ -73,7 +73,9 @@ export function unnestColumns(
     ? inlineColumns(type, nested)
     : elementColumns(type, nested);
   if (from.generator === 'explode' || from.generator === 'posexplode') {
-    if (type !== 'map') {columns[0] = { ...columns[0]!, name: 'col' };}
+    if (type !== 'map' && columns[0]) {
+      columns[0] = { ...columns[0], name: 'col' };
+    }
     if (from.generator === 'posexplode') {
       columns.unshift({ name: 'pos', type: 'integer' });
     }

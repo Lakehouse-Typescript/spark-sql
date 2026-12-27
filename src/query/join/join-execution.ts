@@ -210,7 +210,7 @@ async function prepare(
     addBuildFilters(inputs, index, memory);
   }
   return {
-    kind: 'memory' as const,
+    kind: build.kind,
     ...inputs,
     column,
     index,

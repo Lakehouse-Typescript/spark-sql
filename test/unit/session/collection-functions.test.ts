@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import type { SqlList } from '../../../src/index.ts';
 import { SqlSession } from '../../../src/index.ts';
 
-const list = (...elements: (number | string | null)[]) => ({
-  kind: 'list' as const,
+const list = (...elements: (number | string | null)[]): SqlList => ({
+  kind: 'list',
   elements,
 });
 

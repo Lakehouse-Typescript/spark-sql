@@ -15,6 +15,7 @@ import type { ScopeColumn } from '../expression/expression.ts';
 import { aggregateName } from '../query/aggregate/aggregate-functions.ts';
 import { expandColumns } from '../query/select/select.ts';
 import { invalidArgument, SqlError } from '../shared/errors.ts';
+import { requireValue } from '../shared/require-value.ts';
 import { sqlString } from '../values/values.ts';
 import type { SqlRow } from '../values/values.ts';
 
@@ -30,9 +31,10 @@ function pivotCondition(
     type: 'binary',
     op: 'IS NOT DISTINCT FROM',
     left,
-    right: values[index]!,
+    right: requireValue(values[index], 'Missing PIVOT value'),
   }));
-  return conditions.slice(1).reduce(and, conditions[0]!);
+  if (!conditions.length) {throw invalidArgument('PIVOT requires keys');}
+  return conditions.reduce(and);
 }
 
 function rewriteComposite(
@@ -202,20 +204,18 @@ export function lowerPivot(
     [{ expr: { type: 'ref', name: '*' } }],
     columns,
   )
-    .filter(
-      ({ sourceSlot }) => sourceSlot !== undefined && !used.has(sourceSlot),
-    )
-    .map(({ expr, sourceSlot }) => ({
-      expr,
-      alias: { name: columns[sourceSlot!]!.name },
-    }));
+    .flatMap(({ expr, sourceSlot }) => {
+      if (sourceSlot === undefined || used.has(sourceSlot)) {return [];}
+      const column = requireValue(columns[sourceSlot], 'Missing PIVOT column');
+      return [{ expr, alias: { name: column.name } }];
+    });
   const aggregates = pivot.aggregates.map(({ expr, alias, aliases }) => {
     if (aliases) {
       throw invalidArgument('PIVOT aggregates require a single alias');
     }
     return { expr, alias };
   });
-  const output = [];
+  const output: SelectFromStatement['columns'] = [];
   for (const value of pivot.values) {
     const defaultName = valueName(value.expressions, parameters);
     const name = value.alias?.name ?? defaultName;

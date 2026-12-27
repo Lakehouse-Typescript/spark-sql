@@ -13,7 +13,7 @@ async function rows(bytes: Uint8Array) {
 }
 
 test('preserves timestamp precision before and after the epoch', async () => {
-  const units = [
+  const units: [ReturnType<typeof timestamp>, bigint[], string[]][] = [
     [timestamp('s'), [1n, -1n], [
       '1970-01-01T00:00:01.000Z', '1969-12-31T23:59:59.000Z',
     ]],
@@ -26,7 +26,7 @@ test('preserves timestamp precision before and after the epoch', async () => {
     [timestamp('ns'), [1234567890n, -1n], [
       '1970-01-01T00:00:01.234567890Z', '1969-12-31T23:59:59.999999999Z',
     ]],
-  ] as const;
+  ];
   for (const [type, values, expected] of units) {
     const ts = vectorFromArray(values, type);
     const bytes = tableToIPC(tableFromArrays({ ts }), 'stream');

@@ -631,18 +631,19 @@ test('native DELETE receives only caller cancellation signals', async () => {
 
 test('DELETE delegates nullable comparisons and timestamp day bounds to Iceberg', async () => {
   const { table, calls } = fixture();
+  const timestamp: IcebergField = { name: 'ts', type: 'timestamp' };
   const events = {
     ...table,
     schema: { ...table.schema, fields: [
       ...fields,
-      { id: 3, name: 'ts', type: 'timestamp' as const },
+      { id: 3, ...timestamp },
     ] },
   };
   const column = ['label'];
   const unequal = { op: 'and', predicates: [
     { op: 'not-null', column }, { op: 'neq', column, value: 'JP' },
   ] };
-  const cases = [
+  const cases: [string, object][] = [
     ["label <> 'JP'", unequal],
     ["NOT (label = 'JP')", unequal],
     ['label IS NULL', { op: 'is-null', column }],
@@ -651,7 +652,7 @@ test('DELETE delegates nullable comparisons and timestamp day bounds to Iceberg'
       { op: 'gte', column: ['ts'], value: -86_400_000_000n },
       { op: 'lt', column: ['ts'], value: 0n },
     ] }],
-  ] as const;
+  ];
   for (const [condition, expected] of cases) {
     calls.length = 0;
     const session = new SqlSession().register(

@@ -108,7 +108,7 @@ function extensionFunctions(plan: SqlRecord): Map<number, ExtensionFunction> {
     functions.set(anchor, {
       name,
       urn,
-      ...(dataFusion ? { dataFusion: true as const } : {}),
+      ...(dataFusion && { dataFusion }),
     });
   }
   return functions;
