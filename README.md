@@ -239,6 +239,22 @@ Arguments are signed 64-bit integer literals. A negative step generates a
 descending sequence. The engine generates the `BIGINT` column `id` in batches
 and can stop early for a limit.
 
+## Read rows by column name
+
+Use `namedRows` with either `query` or `stream` to pass records to a
+row-oriented consumer. Give each column a unique alias. Values keep their
+SQL representation, including `bigint`, decimals and `null`.
+
+```js
+import { namedRows, SqlSession } from 'spark-sql';
+
+const session = new SqlSession();
+const result = await session.stream("SELECT 7 AS id, 'paid' AS status");
+for await (const order of namedRows(result)) {
+  console.log(order.id, order.status); // 7 paid
+}
+```
+
 ## Stop a read early
 
 Pass `{ signal }` to `query`, `stream`, or `streamBatches` to cancel a read
