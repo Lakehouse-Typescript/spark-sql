@@ -1,4 +1,6 @@
-export { namedRows } from './session/named-rows.ts';
+export {
+  namedRows, type NamedRow, type NamedRowSource,
+} from './session/named-rows.ts';
 export { SqlSession } from './session/session.ts';
 export { stringifySqlRows } from './values/sql-json.ts';
 export type {
@@ -166,3 +168,4 @@ export { formatTimestamp, timestamp } from './values/timestamp.ts';
 export type { SqlTimestamp } from './values/timestamp.ts';
 export { formatInterval, interval } from './values/interval.ts';
 export type { SqlInterval, SqlIntervalType } from './values/interval.ts';
+export { isSqlError } from './error-definitions.ts';

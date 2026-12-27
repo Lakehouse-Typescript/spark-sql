@@ -241,9 +241,11 @@ and can stop early for a limit.
 
 ## Read rows by column name
 
-Use `namedRows` with either `query` or `stream` to pass records to a
-row-oriented consumer. Give each column a unique alias. Values keep their
-SQL representation, including `bigint`, decimals and `null`.
+Use `namedRows` with `query`, `stream` or `streamBatches`. Give each column
+a unique alias. Each record keeps SQL values such as `bigint`, decimals and
+`null`. Choose `copy: true` on `streamBatches` to keep borrowed buffers
+after advancing. Pass the same `{ signal }` to the query and `namedRows`
+to stop both upstream work and iteration within a batch.
 
 ```js
 import { namedRows, SqlSession } from 'spark-sql';
@@ -287,6 +289,12 @@ errors while iterating because earlier rows may already have reached you.
 When both budgets apply, the smaller one wins. Use SQL `LIMIT 100` for a
 successful result containing at most 100 rows. `batchSize` controls the
 size of individual batches.
+
+## Narrow caught errors
+
+Import `isSqlError` from `spark-sql` or `spark-sql/errors`. `isSqlError(error,
+'TABLE_NOT_FOUND')` narrows `error.sqlCode` to `'TABLE_NOT_FOUND'`. Pass
+several values to match any of them, or just `error` to match the class.
 
 ## Development
 
