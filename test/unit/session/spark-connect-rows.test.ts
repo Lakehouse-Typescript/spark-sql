@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  field, list, mapType, struct, tableFromArrays, timestamp, tableToIPC, vectorFromArray,
+  field, list, mapType, struct, tableFromArrays, timestamp, tableToIPC,
+  vectorFromArray,
 } from 'arrow-typescript';
 import { readSparkRows } from '../../../src/spark-connect-rows.ts';
 
@@ -54,4 +55,17 @@ test('preserves nested timestamps, nulls and map values', async () => {
     { nested: { when: null }, items: [], mapping: new Map([['b', null]]) },
     { nested: { when: last }, items: [last], mapping: new Map([['c', last]]) },
   ]);
+});
+
+test('date columns preserve signed years and the full day', async () => {
+  const dates = ['-000001-12-31', '1970-01-01', '+010000-01-02'];
+  const millis = dates.map(day => Date.parse(day + 'T00:00:00Z'));
+  const table = tableFromArrays({
+    days: vectorFromArray(millis.map(ms => ms / 86_400_000), 'date32'),
+    ['__proto__']: vectorFromArray(millis.map(BigInt), 'date64'),
+  });
+  assert.deepEqual(
+    await rows(tableToIPC(table, 'stream')),
+    dates.map(day => ({ days: day, ['__proto__']: day })),
+  );
 });

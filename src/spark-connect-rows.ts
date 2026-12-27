@@ -3,7 +3,9 @@ import { tableFromIPC, type DataType, type TimeUnit } from 'arrow-typescript';
 type Row = Record<string, unknown>;
 
 function timestampString(value: bigint, unit: TimeUnit): string {
-  const units = ({ s: 1n, ms: 1_000n, us: 1_000_000n, ns: 1_000_000_000n })[unit];
+  const units = ({
+    s: 1n, ms: 1_000n, us: 1_000_000n, ns: 1_000_000_000n,
+  })[unit];
   if (units === undefined) {throw new RangeError('Unsupported timestamp unit');}
   let seconds = value / units;
   let fraction = value % units;
@@ -34,7 +36,9 @@ function readValue(value: unknown, type: DataType): unknown {
   if (value == null) {return null;}
   if (type === 'date32' || type === 'date64') {
     const ms = Number(value) * (type === 'date32' ? 86_400_000 : 1);
-    return new Date(ms).toISOString().slice(0, 10);
+    // ISO years outside 0000–9999 have a sign and six digits.
+    const iso = new Date(ms).toISOString();
+    return iso.slice(0, iso.indexOf('T'));
   }
   if (typeof type === 'string') {return value;}
   switch (type.kind) {
@@ -51,7 +55,8 @@ function readValue(value: unknown, type: DataType): unknown {
         throw new TypeError('Invalid Arrow map');
       }
       return new Map((value as [unknown, unknown][]).map(([k, v]) =>
-        [readValue(k, entry.fields[0]!.type), readValue(v, entry.fields[1]!.type)]));
+        [readValue(k, entry.fields[0]!.type),
+          readValue(v, entry.fields[1]!.type)]));
     }
     default: return value;
   }
@@ -67,11 +72,17 @@ export async function* readSparkRows(
     if (new Set(names).size !== names.length) {
       throw new TypeError('Spark returned duplicate column names');
     }
+    const shape = Object.fromEntries(names.map(name => [name, null] as const));
     for (const batch of table.batches) {
       for (let index = 0; index < batch.numRows; index += 1) {
-        yield Object.fromEntries(names.map((name, column) => [
-          name, readValue(batch.columns[column]!.get(index), table.schema.fields[column]!.type),
-        ]));
+        const row: Row = { ...shape };
+        for (let column = 0; column < names.length; column++) {
+          const field = table.schema.fields[column]!;
+          row[field.name] = readValue(
+            batch.columns[column]!.get(index), field.type,
+          );
+        }
+        yield row;
       }
     }
   }

@@ -303,6 +303,16 @@ Apache Spark.
 - `src/iceberg/` contains the optional Iceberg table and catalog adapters.
 - `test/` contains unit, package, workflow, and interoperability checks.
 
+### Keep streamed column names distinct
+
+Choose a unique alias for each projection. The fixtures verify exact integers
+and nulls across collected and streamed results, including aliases that
+coincide with built-in JavaScript property names.
+
+```sh
+node --experimental-strip-types --test test/unit/session/named-rows.test.ts
+```
+
 ## License
 
 [Apache License 2.0](./LICENSE)
