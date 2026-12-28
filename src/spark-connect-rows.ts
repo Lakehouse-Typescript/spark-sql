@@ -40,6 +40,11 @@ function isList(value: unknown): value is unknown[] {
   return Array.isArray(value);
 }
 
+function readList(value: unknown, item: DataType): unknown[] {
+  if (!isList(value)) {throw new TypeError('Invalid Arrow list');}
+  return value.map(v => readValue(v, item));
+}
+
 function readValue(value: unknown, type: DataType): unknown {
   if (value == null) {return null;}
   if (type === 'date32' || type === 'date64') {
@@ -49,6 +54,17 @@ function readValue(value: unknown, type: DataType): unknown {
     return iso.slice(0, iso.indexOf('T'));
   }
   if (typeof type === 'string') {return value;}
+  // List views share item semantics with lists. Run ends only describe
+  // storage, so use the values field for the logical Spark representation.
+  if ('child' in type && type.kind !== 'map') {
+    return readList(value, type.child.type);
+  }
+  const kind: string = type.kind;
+  if (kind === 'runEndEncoded' && 'fields' in type) {
+    const item = type.fields[1];
+    if (!item) {throw new TypeError('Missing Arrow run values');}
+    return readValue(value, item.type);
+  }
   switch (type.kind) {
     case 'timestamp':
       if (typeof value !== 'bigint') {
@@ -60,9 +76,6 @@ function readValue(value: unknown, type: DataType): unknown {
       if (!isRow(value)) {throw new TypeError('Invalid Arrow struct');}
       return Object.fromEntries(type.fields.map((f) =>
         [f.name, readValue(value[f.name], f.type)]));
-    case 'list': case 'largeList': case 'fixedSizeList':
-      if (!isList(value)) {throw new TypeError('Invalid Arrow list');}
-      return value.map(v => readValue(v, type.child.type));
     case 'map': {
       const entry = type.child.type;
       if (typeof entry !== 'object' || entry.kind !== 'struct') {
