@@ -19,8 +19,8 @@
 - Set `maxResultRows` or stop iteration early and reuse the session.
 
 [Embedded SQL](README.md#embedded-sql) ·
-[Substrait plans](README.md#substrait-plans) ·
-[Connect to Apache Spark](README.md#connect-to-apache-spark) ·
-[Spark Thrift Server](README.md#connect-through-spark-thrift-server) ·
+[Substrait plans](docs/usage.md#substrait-plans) ·
+[Connect to Apache Spark](docs/usage.md#connect-to-apache-spark) ·
+[Spark Thrift Server](docs/usage.md#connect-through-spark-thrift-server) ·
 [Connect an Iceberg table](README.md#connect-an-iceberg-table) ·
-[Choose a row budget](README.md#choose-a-row-budget)
+[Choose a row budget](docs/usage.md#choose-a-row-budget)
