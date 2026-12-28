@@ -1,6 +1,12 @@
 # Spark SQL — Embedded queries and Spark Connect for TypeScript
 
-Run Spark SQL on in-memory data and Apache Iceberg tables in Node.js. Query remote Apache Spark clusters through Spark Connect or Spark Thrift Server.
+Run Spark SQL on in-memory data and Apache Iceberg tables in Node.js. Query
+remote Apache Spark clusters through Spark Connect or Spark Thrift Server.
+
+Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
+[Quick start](#embedded-sql) · [Features][features] ·
+[Sessions and query examples](docs/usage.md) · [Ecosystem][ecosystem] ·
+[Apache 2.0](LICENSE)
 
 [![npm version][npm-version]][npm-package]
 [![weekly downloads][npm-weekly]][npm-package]
@@ -14,15 +20,14 @@ Run Spark SQL on in-memory data and Apache Iceberg tables in Node.js. Query remo
 [npm-package]: https://www.npmjs.com/package/spark-sql
 [license]: ./LICENSE
 
-Node.js 22.15+ · [`spark-sql` on npm](https://www.npmjs.com/package/spark-sql) · [Features](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md) · [Sessions and query examples](docs/usage.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
-
 ## Embedded SQL
 
 ```sh
 npm install spark-sql
 ```
 
-Save this as `example.mjs` and run `node example.mjs`. The query groups events with IDs of at least 2 by category.
+Save this as `example.mjs` and run `node example.mjs`. The query groups events
+with IDs of at least 2 by category.
 
 ```js
 import { SqlSession, memorySource } from 'spark-sql';
@@ -59,11 +64,14 @@ Counts are exact `bigint` values.
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
 
-Change `parameters: [2]` to `parameters: [3]` to count just the last view. The SQL stays the same because the session binds `$1` at execution time.
+Change `parameters: [2]` to `parameters: [3]` to count just the last view. The
+SQL stays the same because the session binds `$1` at execution time.
 
 ## Connect an Iceberg table
 
-To count rows in an existing local Iceberg table, install the adapter dependency. Save the example as `orders.mjs` and run `node orders.mjs /warehouse/orders` with your table path.
+To count rows in an existing local Iceberg table, install the adapter
+dependency. Save the example as `orders.mjs` and run
+`node orders.mjs /warehouse/orders` with your table path.
 
 ```sh
 npm install iceberg-typescript spark-sql
@@ -81,4 +89,11 @@ const session = new SqlSession().register('orders', icebergSource(table));
 console.log((await session.query('SELECT COUNT(*) FROM orders')).rows);
 ```
 
-[Iceberg workflows](docs/iceberg-workflows.md) · [Spark Connect](docs/spark-connect.md) · [Thrift Server](docs/spark-thrift.md) · [Substrait](docs/substrait.md) · [SQL compatibility](docs/compatibility.md)
+[Iceberg workflows](docs/iceberg-workflows.md) ·
+[Spark Connect](docs/spark-connect.md) · [Thrift Server](docs/spark-thrift.md) ·
+[Substrait](docs/substrait.md) · [SQL compatibility](docs/compatibility.md)
+
+[features]:
+https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md
+
+[ecosystem]: https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs

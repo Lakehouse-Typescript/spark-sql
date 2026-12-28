@@ -4,8 +4,9 @@
 
 ## Read a field from JSON
 
-Reuse `session` from the [embedded example](../README.md#embedded-sql). Bind the document as a parameter
-and select just the field the caller needs. The result is `[['東京']]`.
+Reuse `session` from the [embedded example](../README.md#embedded-sql).
+Bind the document as a parameter and select the field the caller needs.
+The result is `[['東京']]`.
 
 ```js
 const city = await session.query(
@@ -232,8 +233,11 @@ several values to match any of them, or just `error` to match the class.
 
 Run `npm ci`, then `npm run build`. Use `npm run lint` for source checks
 and `npm test` for the unit suite. The
-[benchmark guide](https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md) shows how to compare SQL workloads with
+[benchmark guide][benchmark-guide] shows how to compare SQL workloads with
 Apache Spark.
+
+[benchmark-guide]:
+https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
 
 - `src/parser/` parses SQL statements and expressions.
 - `src/query/` plans and executes filters, joins, aggregates, windows, and
