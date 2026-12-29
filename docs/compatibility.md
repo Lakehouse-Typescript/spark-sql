@@ -202,10 +202,20 @@ and Iceberg table behavior.
   or `INLINE`. Add `OUTER` to retain rows for empty or null collections.
   `PIVOT` accepts one or more keys, explicit values, and aggregate expressions.
 
-  `TO_TIMESTAMP` accepts ISO input or date and time patterns using
-  `y`, `M`, `d`, `D`, `H`, `m`, `s` and `S`. `M` also accepts English
-  month names
-  with `MMM` or `MMMM`, and `X`, `x` and `Z` accept UTC offsets.
+  `TO_DATE` and `TO_TIMESTAMP` accept ISO input or date and time patterns
+  using `y`, `M`, `d`, `D`, `H`, `m`, `s` and `S`. Use `MMM` or `MMMM` for
+  English month names and `D` for the day of the year. A pattern parses
+  text inputs. Typed dates and timestamps convert directly. Use fixed widths
+  for compact dates such as `yyyyMMdd` or `yyyyDDD`. Calendar fields and
+  day of year must describe the same date. Patterns with `X`, `x` and `Z`
+  apply the offset before selecting the UTC date. For example, `DATE_FORMAT`
+  writes UTC as `Z` with `XXX` and as `+00:00` with `xxx`.
+
+  `MONTHS_BETWEEN` compares the UTC calendar days and uses whole seconds
+  for fractional months. Matching days of the month and pairs of month-end
+  dates give whole months. `NEXT_DAY` accepts full English weekday names or
+  their first two or three letters, in any case.
+
   `TINYINT` and `SMALLINT` casts
   check signed 8-bit and 16-bit ranges and use the engine's integer value type.
 

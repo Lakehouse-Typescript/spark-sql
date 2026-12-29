@@ -1,7 +1,8 @@
-# Spark SQL — Embedded queries and Spark Connect for TypeScript
+# Spark SQL
 
-Run Spark SQL on in-memory data and Apache Iceberg tables in Node.js. Query
-remote Apache Spark clusters through Spark Connect or Spark Thrift Server.
+Run SQL over JavaScript data and Apache Iceberg tables inside Node.js.
+For queries on an Apache Spark cluster, use Spark Connect or Spark Thrift
+Server.
 
 Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
 [Quick start](#embedded-sql) · [Features][features] ·
@@ -26,8 +27,9 @@ Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
 npm install spark-sql
 ```
 
-Save this as `example.mjs` and run `node example.mjs`. The query groups events
-with IDs of at least 2 by category.
+Save this as `example.mjs` and run `node example.mjs`. The query counts
+events by category. The value you pass for `$1` sets the lowest event ID
+to include.
 
 ```js
 import { SqlSession, memorySource } from 'spark-sql';
@@ -58,24 +60,26 @@ const result = await session.query(`
 console.log(result.rows);
 ```
 
-Counts are exact `bigint` values.
+With `$1` set to `2`, the purchase and the last view qualify. The `n`
+suffix marks each count as a JavaScript `bigint`.
 
 ```text
 [ [ 'purchase', 1n ], [ 'view', 1n ] ]
 ```
 
-Change `parameters: [2]` to `parameters: [3]` to count just the last view. The
-SQL stays the same because the session binds `$1` at execution time.
+Change `parameters: [2]` to `parameters: [3]` and run the same SQL.
+Now only the view with ID `3` qualifies.
 
 ## Connect an Iceberg table
 
-To count rows in an existing local Iceberg table, install the adapter
-dependency. Save the example as `orders.mjs` and run
-`node orders.mjs /warehouse/orders` with your table path.
+To count rows in a local Iceberg table, install both packages.
 
 ```sh
 npm install iceberg-typescript spark-sql
 ```
+
+Save this as `orders.mjs` and run `node orders.mjs /warehouse/orders`,
+replacing `/warehouse/orders` with your table directory.
 
 ```js
 import { LocalTable } from 'iceberg-typescript/table';
