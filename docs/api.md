@@ -84,6 +84,35 @@ a write is published. If publishing has started, the session waits for the
 adapter to report the commit result. The adapter may report that the result is
 unknown.
 
+## Read an Arrow table or record batch
+
+Register an `arrow-typescript` table or record batch directly. SQL queries and
+decoded Substrait plans select fields by name, so the table can have extra
+columns or a different field order.
+
+```ts
+import { tableFromIPC } from 'arrow-typescript';
+import { arrowSource, SqlSession } from 'spark-sql';
+
+const session = new SqlSession();
+const trips = tableFromIPC(bytes);
+session.register('trips', arrowSource(trips));
+const result = await session.query(
+  'SELECT city, sum(cents) FROM trips GROUP BY city',
+);
+```
+
+The provider borrows projected vectors. Keep the table and its buffers
+unchanged while registered. The second argument sets the maximum rows per
+batch and defaults to 4,096.
+
+`int64` stays a JavaScript `bigint`. Unsigned 32-bit integers widen to
+`BIGINT` and unsigned 64-bit integers become exact `DECIMAL` values. Supported
+fields also include smaller integers, floats, booleans, strings, binary,
+dates, times with microsecond precision, timestamps and decimals with up to
+38 digits. For tables with nested fields, select the scalar fields first
+with `trips.select(['city', 'cents'])`.
+
 ## Register a custom table provider
 
 A table provider is the code that lets SQL read a table from a source you

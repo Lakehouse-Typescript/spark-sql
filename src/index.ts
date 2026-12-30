@@ -23,6 +23,8 @@ export type { RegisterTableResult } from './session/session-register-table.ts';
 export type { PlanStep } from './query-plan/plan.ts';
 export type { AnalyzedPlanStep } from './runtime/profile.ts';
 export type { ScanTelemetry } from './table-source/source.ts';
+export { arrowSource, type ArrowSourceInput } from
+  './table-source/arrow-source.ts';
 export { columnVector, memorySource, memoryTable } from
   './table-source/source.ts';
 export { icebergSource } from './iceberg/scan/table-source.ts';
