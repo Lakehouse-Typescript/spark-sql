@@ -5,7 +5,8 @@ For queries on an Apache Spark cluster, use Spark Connect or Spark Thrift
 Server.
 
 Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
-[Quick start](#embedded-sql) · [Features][features] ·
+[Quick start](#embedded-sql) · [Next step](#check-a-refreshed-table) ·
+[Features][features] ·
 [Sessions and query examples](docs/usage.md) · [Ecosystem][ecosystem] ·
 [Apache 2.0](LICENSE)
 
@@ -96,6 +97,13 @@ console.log((await session.query('SELECT COUNT(*) FROM orders')).rows);
 [Iceberg workflows](docs/iceberg-workflows.md) ·
 [Spark Connect](docs/spark-connect.md) · [Thrift Server](docs/spark-thrift.md) ·
 [Substrait](docs/substrait.md) · [SQL compatibility](docs/compatibility.md)
+
+## Check a refreshed table
+
+After a writer commits,
+[refresh the table](docs/iceberg-workflows.md#refresh-a-registered-table) and
+run the same query again. Keep the parameter fixed to see which rows became
+visible.
 
 [features]:
 https://github.com/Lakehouse-Typescript/spark-sql/blob/main/FEATURES.md
