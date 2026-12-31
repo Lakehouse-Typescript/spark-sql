@@ -12,6 +12,7 @@ import { maximumSqlExpressionChainLength } from './parser-limits.ts';
 import { expressionChildren } from './expression-children.ts';
 import { identifierKey } from './identifiers.ts';
 import { requireValue } from '../shared/require-value.ts';
+import { hasTimestampZone } from '../values/timestamp.ts';
 import {
   maximumTimestampPrecision, microsecondPrecision,
 } from '../values/constants.ts';
@@ -471,7 +472,7 @@ export abstract class ExpressionParser extends LambdaParser {
         const zonedLiteral =
           type === 'timestamp' &&
           !explicitTypeZone &&
-          /(?:[zZ]|[+-]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/u.test(value);
+          hasTimestampZone(value);
         const fraction = /:\d{1,2}\.(\d+)/u.exec(value)?.[1];
         const to = {
           name: zonedLiteral ? 'timestamptz' : target,

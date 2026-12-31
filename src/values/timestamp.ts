@@ -54,9 +54,18 @@ const timestampPattern = new RegExp(
   String.raw`^(\d{4}|[+-]\d{6})-(\d{1,2})-(\d{1,2})[T ]` +
     String.raw`(\d{1,2}):(\d{1,2})` +
     String.raw`(?::(\d{1,2})(?:\.(\d{1,${maximumTimestampPrecision}}))?)?` +
-    String.raw`(Z|([+-])(\d{2}):(\d{2})(?::(\d{2}))?)?$`,
+    String.raw`(?<zone>Z|[+-](?:\d{1,2}(?::\d{2}){0,2}|\d{4}|\d{6}))?$`,
   'i',
 );
+
+const namedZonePattern = /[ \t]+([A-Za-z][A-Za-z0-9_+./:-]*)$/;
+
+// Match the complete timestamp so the day of a date is never an offset.
+export function hasTimestampZone(value: string): boolean {
+  const input = value.trim();
+  return namedZonePattern.test(input) ||
+    timestampPattern.exec(input)?.groups?.zone !== undefined;
+}
 
 export function timestamp(
   value: string | bigint,
@@ -65,6 +74,14 @@ export function timestamp(
   if (typeof value === 'bigint') {
     return timestampValue(value, withTimeZone ?? false);
   }
+  const result = parseTimestamp(value);
+  if (withTimeZone !== undefined && result.withTimeZone !== withTimeZone) {
+    throw invalidArgument(`Invalid timestamp: ${value}`);
+  }
+  return result;
+}
+
+function parseTimestamp(value: string, castZone?: boolean): SqlTimestamp {
   const match = timestampPattern.exec(value);
   if (!match) {
     throw invalidArgument(`Invalid timestamp: ${value}`);
@@ -79,12 +96,12 @@ export function timestamp(
     seconds = '00',
     fraction = '',
     zone,
-    sign,
-    zoneHour = '00',
-    zoneMinute = '00',
-    zoneSecond = '00',
   ] = match;
-  const zoned = zone !== undefined;
+  const zoned = castZone ?? (zone !== undefined);
+  const fields = zone?.slice(1) ?? '';
+  const [zoneHour, zoneMinute = '00', zoneSecond = '00'] = fields.includes(':')
+    ? fields.split(':')
+    : [fields.slice(0, 2), fields.slice(2, 4) || '00', fields.slice(4) || '00'];
   const offsetSeconds =
     Number(zoneHour) * secondsPerHour +
     Number(zoneMinute) * secondsPerMinute +
@@ -96,7 +113,6 @@ export function timestamp(
   if (
     !Number.isSafeInteger(milliseconds) ||
     new Date(milliseconds).toISOString() !== time + isoMilliseconds ||
-    zoned !== (withTimeZone ?? zoned) ||
     Number(zoneHour) > maximumHourOfDay ||
     Number(zoneMinute) > maximumMinuteOrSecond ||
     Number(zoneSecond) > maximumMinuteOrSecond ||
@@ -104,14 +120,15 @@ export function timestamp(
   ) {
     throw invalidArgument(`Invalid timestamp: ${value}`);
   }
-  const offset = BigInt(offsetSeconds);
+  // NTZ validates the offset but keeps the local calendar fields.
+  const offset = zoned ? BigInt(offsetSeconds) : 0n;
   const nanos =
     BigInt(milliseconds) * nanosecondsPerMillisecond +
     BigInt(fraction.padEnd(maximumTimestampPrecision, '0'));
   return timestampValue(
-    nanos + (sign === '-' ? offset : -offset) * nanosecondsPerSecond,
+    nanos + (zone?.startsWith('-') ? offset : -offset) * nanosecondsPerSecond,
     zoned,
-    hasFormatZoneMarker(zone, zoneSecond),
+    zoned && hasFormatZoneMarker(zone, zoneSecond),
   );
 }
 
@@ -120,7 +137,7 @@ export function timestampText(
   withTimeZone = false,
 ): SqlTimestamp {
   let input = value.trim();
-  const namedZone = /[ \t]+([A-Za-z][A-Za-z0-9_+./:-]*)$/.exec(input);
+  const namedZone = namedZonePattern.exec(input);
   if (namedZone) {
     const local = input.slice(0, namedZone.index);
     if (!/[T ]\d{1,2}:\d{1,2}/.test(local)) {
@@ -137,14 +154,7 @@ export function timestampText(
   if (/^(?:\d{4}|[+-]\d{6})-\d{1,2}-\d{1,2}$/.test(input)) {
     input += 'T00:00:00';
   }
-  const explicitZone = /(?:Z|[+-]\d{2}:\d{2}(?::\d{2})?)$/i;
-  if (!withTimeZone && explicitZone.test(input)) {
-    input = input.replace(explicitZone, '');
-  }
-  if (withTimeZone && !explicitZone.test(input)) {
-    input += 'Z';
-  }
-  return timestamp(input, explicitZone.test(input));
+  return parseTimestamp(input, withTimeZone);
 }
 
 export function truncateTimestamp(

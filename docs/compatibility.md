@@ -225,8 +225,10 @@ and Iceberg table behavior.
   queries that depend on timestamps, use
   `TIMESTAMP_NTZ` or `TIMESTAMP_LTZ`. The plain `TIMESTAMP` type stores
   wall-clock values. Casting an ISO date string to a timestamp sets the time
-  to midnight. Timestamp literals with `Z` or an explicit UTC offset are
-  timezone-aware. For `TIMESTAMP_LTZ`, midnight means midnight UTC.
+  to midnight. Timestamp literals with `Z`, a UTC offset or a named zone
+  such as `Europe/Berlin` are timezone-aware. Offsets can use
+  `+02`, `+0230`, or `+02:30` syntax.
+  For `TIMESTAMP_LTZ`, midnight means midnight UTC.
 - **Pattern matching**
   Use `LIKE` or `ILIKE` with `%` and `_` wildcards. A backslash marks a
   wildcard or another backslash as a literal character. Choose another

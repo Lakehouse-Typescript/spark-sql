@@ -159,3 +159,51 @@ test('compact numeric dates use fixed widths to separate adjacent fields', async
     );
   }
 });
+
+test('reports group equivalent offsets on the same UTC day', async () => {
+  const { rows } = await new SqlSession().query(`
+    SELECT date_format(stamp, 'yyyy-MM-dd') AS d, hour(stamp) AS h,
+           sum(cents) AS total
+    FROM VALUES ('2024-03-01 00:30:00+02:00', 100),
+                ('2024-02-29 22:30:00Z', 200)
+    AS orders(stamp, cents)
+    GROUP BY date_format(stamp, 'yyyy-MM-dd'), hour(stamp)
+    ORDER BY d, h
+  `);
+  assert.deepEqual(rows, [['2024-02-29', 22, 300n]]);
+});
+
+test('compact offsets apply to instants and preserve explicit wall time',
+  async () => {
+    const { rows } = await new SqlSession().query(`
+      SELECT to_timestamp('2024-01-01 00:00:00+01'),
+             TIMESTAMP '2024-01-01 00:00:00+0130',
+             TIMESTAMP '2024-01-01 00:00:00-07',
+             CAST('2024-01-01 00:00:00+0130' AS TIMESTAMP_LTZ),
+             CAST('2024-01-01 00:00:00+0130' AS TIMESTAMP_NTZ),
+             TIMESTAMP '2024-01-01'
+    `);
+    assert.deepEqual(rows, [[
+      timestamp('2023-12-31T23:00:00'),
+      timestamp('2024-01-01T00:00:00+01:30'),
+      timestamp('2024-01-01T00:00:00-07:00'),
+      timestamp('2024-01-01T00:00:00+01:30'),
+      timestamp('2024-01-01T00:00:00'),
+      timestamp('2024-01-01T00:00:00'),
+    ]]);
+  });
+
+test('timestamp literals honor named zones unless explicitly NTZ', async () => {
+  const { rows } = await new SqlSession().query(`
+    SELECT TIMESTAMP '2024-03-01 00:30:00 UTC+02:00',
+           TIMESTAMP '2024-03-01 00:30:00 GMT-0400',
+           TIMESTAMP '2024-03-01 00:30:00 Europe/Berlin',
+           TIMESTAMP_NTZ '2024-03-01 00:30:00 Europe/Berlin'
+  `);
+  assert.deepEqual(rows, [[
+    timestamp('2024-03-01T00:30:00+02:00'),
+    timestamp('2024-03-01T00:30:00-04:00'),
+    timestamp('2024-03-01T00:30:00+01:00'),
+    timestamp('2024-03-01T00:30:00'),
+  ]]);
+});

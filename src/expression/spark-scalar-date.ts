@@ -106,6 +106,10 @@ function datePartCall(
   requireType(name, args, dateTimeInputTypes, 'date or timestamp');
   return strict('integer', ([value]) => {
     const input = requireValue(value, `Missing ${name} argument`);
+    if (name === 'hour') {
+      const instant = dateTimeValue(input);
+      return isTimestamp(instant) ? timestampParts(instant).hour : 0;
+    }
     const date = dateValue(input);
     const parts = dateParts(date);
     switch (name) {
@@ -119,17 +123,6 @@ function datePartCall(
       case 'dayofweek':
         return dayOfWeek(date);
       case 'weekday': return isoDayOfWeek(date) - 1;
-      case 'hour': {
-        if (isTimestamp(input)) {
-          return timestampParts(input).hour;
-        }
-        if (typeof input === 'string') {
-          return timestampParts(
-            timestampText(input, args[0] !== 'timestamp'),
-          ).hour;
-        }
-        return 0;
-      }
     }
   });
 }
