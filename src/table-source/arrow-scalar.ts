@@ -71,8 +71,14 @@ function decimalType(precision: unknown, scale: unknown): Scalar | undefined {
     return undefined;
   }
   const factor = power10(Math.max(-scale, 0));
-  return scalar('decimal', (value) => typeof value === 'bigint'
-    ? decimal(value * factor, Math.max(scale, 0)) : undefined);
+  const limit = power10(precision);
+  const places = Math.max(scale, 0);
+  return scalar('decimal', value => {
+    if (typeof value !== 'bigint' || value <= -limit || value >= limit) {
+      return undefined;
+    }
+    return decimal(factor === 1n ? value : value * factor, places);
+  });
 }
 
 function parameterized(type: object): Scalar | undefined {
@@ -105,6 +111,20 @@ function parameterized(type: object): Scalar | undefined {
 }
 
 export function arrowScalar(type: unknown, name: string): Scalar {
+  // A run-end encoded vector exposes the logical values through get().
+  let seen: Set<object> | undefined;
+  while (type && typeof type === 'object' && 'kind' in type &&
+    type.kind === 'runEndEncoded') {
+    const fields = 'fields' in type && type.fields;
+    if (!Array.isArray(fields) || fields.length !== 2 ||
+        fields[0]?.nullable !== false ||
+        !['int16', 'int32', 'int64'].includes(fields[0].type) ||
+        seen?.has(type)) {
+      break;
+    }
+    (seen ??= new Set()).add(type);
+    type = fields[1]?.type;
+  }
   switch (type) {
     case 'null': return scalar('unknown', () => undefined);
     case 'bool': return scalar('boolean', (value) =>

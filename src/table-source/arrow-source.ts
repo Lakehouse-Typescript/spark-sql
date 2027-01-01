@@ -1,9 +1,10 @@
 import { identifierKey } from '../parser/identifiers.ts';
 import { invalidArgument, SqlError } from '../shared/errors.ts';
+import { arrowBinding, type ArrowBinding } from './apache-arrow.ts';
 import { arrowScalar } from './arrow-scalar.ts';
 import type { TableProviderWithCapabilities } from './source.ts';
 
-/** Structural subset shared by arrow-typescript Table and RecordBatch. */
+/** Table and record batch subset for arrow-typescript and Apache Arrow JS. */
 export interface ArrowSourceInput {
   readonly numRows: number;
   readonly schema: {
@@ -35,6 +36,7 @@ export function arrowSource(
     index: number;
     read: ReturnType<typeof arrowScalar>['read'];
     nullable: boolean;
+    bind: ArrowBinding['bind'];
   }>();
   const columns = schema.fields.map((field, index) => {
     const { name, type, nullable = true } = field;
@@ -42,8 +44,9 @@ export function arrowSource(
     if (fields.has(key)) {
       throw invalidArgument(`Duplicate Arrow column ${name}`);
     }
-    const scalar = arrowScalar(type, name);
-    fields.set(key, { index, read: scalar.read, nullable });
+    const binding = arrowBinding(type, name);
+    const scalar = arrowScalar(binding.type, name);
+    fields.set(key, { index, read: scalar.read, nullable, bind: binding.bind });
     return { name, type: scalar.type, nullable };
   });
   return {
@@ -69,8 +72,9 @@ export function arrowSource(
         if (!vector || vector.length !== numRows) {
           throw invalidArgument(`Invalid Arrow vector for column ${name}`);
         }
+        const read = field.bind?.(vector);
         return (index: number) => {
-          const raw = vector.get(index);
+          const raw = read ? read(index) : vector.get(index);
           if (raw === null && field.nullable) {
             return null;
           }

@@ -115,9 +115,9 @@ unknown.
 
 ## Read an Arrow table or record batch
 
-Register an `arrow-typescript` table or record batch directly. SQL queries and
-decoded Substrait plans select fields by name, so the table can have extra
-columns or a different field order.
+Register a table or record batch from `arrow-typescript` or Apache Arrow JS
+(`apache-arrow`). SQL queries and decoded Substrait plans select fields by
+name, so the table can have extra columns or a different field order.
 
 ```ts
 import { tableFromIPC } from 'arrow-typescript';
@@ -133,7 +133,13 @@ const result = await session.query(
 
 The provider borrows projected vectors. Keep the table and its buffers
 unchanged while registered. The second argument sets the maximum rows per
-batch and defaults to 4,096.
+batch and defaults to 4,096. You can register the same provider in an
+`iceberg-sql` session. Each scan has its own cursor for the selected columns.
+
+Apache Arrow JS timestamps retain their integer ticks, including dictionary
+values and nanoseconds across sliced record batches. Decimal columns use
+the schema's scale and precision. An out-of-range value reports its column
+and row when read.
 
 `int64` stays a JavaScript `bigint`. Unsigned 32-bit integers widen to
 `BIGINT` and unsigned 64-bit integers become exact `DECIMAL` values. Supported

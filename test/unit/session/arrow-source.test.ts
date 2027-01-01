@@ -193,3 +193,24 @@ test('Arrow integer widths and timestamp units reject lossy conversions',
     }
   },
 );
+
+test('Arrow run-end encoded columns group decoded values across batches', async () => {
+  const type = {
+    kind: 'runEndEncoded',
+    fields: [{ type: 'int32', nullable: false }, { type: 'int64', nullable: true }],
+  };
+  const id = 9_007_199_254_740_993n;
+  const values = [id, id, id, null, null, id + 1n];
+  const input = {
+    numRows: values.length,
+    schema: { fields: [{ name: 'id', type }] },
+    getChildAt: () => ({ length: values.length, get: (i: number) => values[i] }),
+  };
+  const db = new SqlSession().register('events', arrowSource(input, 2));
+  const result = await db.query(
+    'SELECT id, count(*) FROM events GROUP BY id ORDER BY id NULLS LAST',
+  );
+  assert.deepEqual(result.rows, [[id, 3n], [id + 1n, 1n], [null, 2n]]);
+  type.fields.length = 0;
+  assert.throws(() => arrowSource(input), /Unsupported Arrow type/);
+});
