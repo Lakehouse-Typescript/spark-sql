@@ -6,7 +6,7 @@ Server.
 
 Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
 [Quick start](#embedded-sql) · [Install from source](#install-from-source) ·
-[Next step](#check-a-refreshed-table) · [Features][features] ·
+[Check a refreshed table](#check-a-refreshed-table) · [Features][features] ·
 [Sessions and query examples](docs/usage.md) · [Ecosystem][ecosystem] ·
 [Apache 2.0](LICENSE)
 
@@ -70,6 +70,10 @@ suffix marks each count as a JavaScript `bigint`.
 
 Change `parameters: [2]` to `parameters: [3]` and run the same SQL.
 The result now includes one view, the event with ID `3`.
+
+## Run the example locally
+
+From the repository root, run `npm run demo` after installing dependencies to try the [local example](examples/quickstart.mjs). The query counts one purchase and one view.
 
 ## Install from source
 

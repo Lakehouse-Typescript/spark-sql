@@ -1,5 +1,7 @@
 # Benchmarks
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 Use these benchmarks to measure browser performance or run standard SQL
 workloads. Run the commands from your local copy of the repository.
 

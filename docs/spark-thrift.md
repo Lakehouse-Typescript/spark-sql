@@ -1,5 +1,7 @@
 # Spark Thrift Server
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 ```sh
 npm install spark-sql hive-driver
 ```

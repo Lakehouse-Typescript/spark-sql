@@ -1,5 +1,7 @@
 # Substrait plans
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 `SqlSession.querySubstrait(plan, options)` runs a supported Substrait logical
 plan through the same query engine as `SqlSession.query`. Register each table
 referenced by a read relation before running the plan.

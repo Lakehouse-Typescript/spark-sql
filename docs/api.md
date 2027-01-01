@@ -1,5 +1,7 @@
 # API
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 Run your first query with the
 [embedded SQL example](../README.md#embedded-sql). This guide shows how to
 connect tables, set query limits, and handle errors.

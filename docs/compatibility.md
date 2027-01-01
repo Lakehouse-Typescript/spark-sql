@@ -1,5 +1,7 @@
 # Compatibility
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 Use this guide to see which Iceberg setups have been tested, adapt a query
 from Spark or DuckDB, and check which SQL features work. `spark-sql` runs
 SQL. `iceberg-typescript` reads and writes Iceberg tables and connects to

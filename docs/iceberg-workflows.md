@@ -1,5 +1,7 @@
 # Iceberg workflows
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md) · [Guide](usage.md)
+
 Use these examples to read and write Iceberg tables with SQL. A SQL session
 runs each query. A table provider gives SQL access to a table's rows. A
 snapshot is a saved table version. The examples create temporary tables and

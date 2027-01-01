@@ -1,6 +1,6 @@
 # Spark SQL features
 
-[Quick start](README.md#embedded-sql) · [spark-sql](README.md)
+[Project overview](README.md) · [Quick start](README.md#embedded-sql) · [Guide](docs/usage.md)
 
 ## Query local data
 

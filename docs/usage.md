@@ -1,5 +1,7 @@
 # Spark SQL sessions and query examples
 
+[Project overview](../README.md) · [Quick start](../README.md#embedded-sql) · [Features](../FEATURES.md)
+
 <a id="spark-sql--sessions-and-query-examples"></a>
 
 [Project and setup](../README.md)
