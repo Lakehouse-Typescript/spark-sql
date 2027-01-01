@@ -1,5 +1,6 @@
 export {
-  namedRows, type NamedRow, type NamedRowOptions, type NamedRowSource,
+  namedRows, type NamedRow, type NamedRowOf, type NamedRowOptions,
+  type NamedRowSource,
 } from './session/named-rows.ts';
 export { SqlSession } from './session/session.ts';
 export { stringifySqlRows } from './values/sql-json.ts';
@@ -14,6 +15,8 @@ export type {
   ExecuteOptions,
   QueryExecutionOptions,
   QueryOptions,
+  QueryPreview,
+  QueryPreviewOptions,
   QueryResult,
   QueryStream,
   ReadOptions,
@@ -123,7 +126,9 @@ export type {
   SchemaEdit,
   SchemaEditor,
 } from './iceberg/write/table-command.ts';
-export type { TableAction } from './table-action.ts';
+export type {
+  AlterTableAction, ProcedureAction, TableAction,
+} from './table-action.ts';
 export type {
   IcebergFormatVersion,
   UpgradeableIcebergFormatVersion,
@@ -148,7 +153,9 @@ export type {
 export { getSqlErrorCode, SqlError, SqlSyntaxError } from './shared/errors.ts';
 export type { SqlErrorCode } from './shared/errors.ts';
 export { SqlLimitError, validateSqlLimits } from './runtime/limits.ts';
-export type { SqlLimits, SqlSessionOptions } from './runtime/limits.ts';
+export type {
+  SqlLimits, SqlLimitSnapshot, SqlSessionOptions,
+} from './runtime/limits.ts';
 export {
   binary, date, decimal, file, formatDate, formatDecimal, time,
 } from './values/values.ts';
@@ -169,5 +176,9 @@ export type {
 export { formatTimestamp, timestamp } from './values/timestamp.ts';
 export type { SqlTimestamp } from './values/timestamp.ts';
 export { formatInterval, interval } from './values/interval.ts';
-export type { SqlInterval, SqlIntervalType } from './values/interval.ts';
-export { isSqlError } from './error-definitions.ts';
+export type {
+  SqlCalendarInterval, SqlInterval, SqlIntervalSqlType,
+  SqlIntervalType, SqlStandardInterval,
+} from './values/interval.ts';
+export { isSqlError, isSqlLimitError } from './error-definitions.ts';
+export type { SqlLimitName, SqlLimitUnit } from './error-definitions.ts';

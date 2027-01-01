@@ -7,7 +7,7 @@ import type {
   Evaluate, ExpressionContext,
 } from '../../expression/expression.ts';
 import type { RowBatch } from '../../query-plan/plan.ts';
-import { SqlLimitError } from '../../runtime/limits.ts';
+import { isWorkingMemoryLimit } from '../../runtime/limits.ts';
 import { spillPolicy } from '../../runtime/sqlite-spill.ts';
 import { aggregateSpillLimit } from '../../runtime/working-memory.ts';
 import { hashKey, keyPart, rowKey } from '../../values/values.ts';
@@ -22,8 +22,7 @@ export type SpillPreparation = GroupPreparation<SqlValue>;
 const runtime = createGrouping<SqlValue, Accumulator>({
   spill: spillPolicy,
   forceSpill: (signal) => aggregateSpillLimit(signal) !== undefined,
-  isMemoryLimit: (error) => error instanceof SqlLimitError &&
-    error.limitName === 'maxWorkingMemoryBytes',
+  isMemoryLimit: isWorkingMemoryLimit,
   hashKey, keyPart, rowKey,
   restore: (states) => states,
   nullValue: null,

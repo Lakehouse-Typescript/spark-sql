@@ -38,7 +38,7 @@ import type { PreparedSelect, SelectStages } from './select-planner.ts';
 import {
   automaticJoinSpill, workingMemory,
 } from '../../runtime/working-memory.ts';
-import { SqlLimitError } from '../../runtime/limits.ts';
+import { isWorkingMemoryLimit } from '../../runtime/limits.ts';
 import { factorizedJoinFallback } from '../join/join-factorized-aggregate.ts';
 import {
   reserveColumnGroup,
@@ -432,8 +432,9 @@ export function aggregateExecutor(
           );
         } catch (error) {
           if (error !== factorizedJoinFallback &&
-              !(automaticJoinSpill(signal) && error instanceof SqlLimitError &&
-                error.limitName === 'maxWorkingMemoryBytes')) {throw error;}
+              !(automaticJoinSpill(signal) && isWorkingMemoryLimit(error))) {
+            throw error;
+          }
           yield* aggregation.execute(input, signal, inputBatches);
         }
       })();
@@ -442,9 +443,9 @@ export function aggregateExecutor(
         try {
           yield* aggregation.executeFactorized(countGroups, signal);
         } catch (error) {
-          if (!automaticJoinSpill(signal) || !(
-            error instanceof SqlLimitError) ||
-              error.limitName !== 'maxWorkingMemoryBytes') {throw error;}
+          if (!automaticJoinSpill(signal) || !isWorkingMemoryLimit(error)) {
+            throw error;
+          }
           yield* aggregation.execute(input, signal, inputBatches);
         }
       })();

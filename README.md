@@ -5,8 +5,8 @@ For queries on an Apache Spark cluster, use Spark Connect or Spark Thrift
 Server.
 
 Node.js 22.15+ · [`spark-sql` on npm][npm-package] ·
-[Quick start](#embedded-sql) · [Next step](#check-a-refreshed-table) ·
-[Features][features] ·
+[Quick start](#embedded-sql) · [Install from source](#install-from-source) ·
+[Next step](#check-a-refreshed-table) · [Features][features] ·
 [Sessions and query examples](docs/usage.md) · [Ecosystem][ecosystem] ·
 [Apache 2.0](LICENSE)
 
@@ -71,6 +71,28 @@ suffix marks each count as a JavaScript `bigint`.
 Change `parameters: [2]` to `parameters: [3]` and run the same SQL.
 Now only the view with ID `3` qualifies.
 
+## Install from source
+
+From the repository root, install the local build in a temporary app.
+Use `preview()` to display the first two IDs and check for more rows.
+
+```sh
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+(cd "$app" && node --input-type=module -e '
+  import { SqlSession } from "spark-sql";
+  const session = new SqlSession();
+  const sql = "SELECT id FROM range(1, 4) ORDER BY id";
+  const page = await session.preview(sql, { limit: 2 });
+  console.log(page.rows, page.truncated);
+')
+```
+
+The app prints `[ [ 1n ], [ 2n ] ] true`. The range also includes `3n`,
+so `truncated` tells you there is another row.
+
 ## Connect an Iceberg table
 
 To count rows in a local Iceberg table, install both packages.
@@ -91,7 +113,7 @@ const table = await LocalTable.open(
   process.argv[2] ?? '/warehouse/orders',
 );
 const session = new SqlSession().register('orders', icebergSource(table));
-console.log((await session.query('SELECT COUNT(*) FROM orders')).rows);
+console.log(await session.scalar('SELECT COUNT(*) FROM orders'));
 ```
 
 [Iceberg workflows](docs/iceberg-workflows.md) ·
