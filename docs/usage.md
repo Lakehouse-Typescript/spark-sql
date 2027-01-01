@@ -1,4 +1,6 @@
-# Spark SQL — Sessions and query examples
+# Spark SQL sessions and query examples
+
+<a id="spark-sql--sessions-and-query-examples"></a>
 
 [Project and setup](../README.md)
 

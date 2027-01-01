@@ -69,7 +69,7 @@ suffix marks each count as a JavaScript `bigint`.
 ```
 
 Change `parameters: [2]` to `parameters: [3]` and run the same SQL.
-Now only the view with ID `3` qualifies.
+The result now includes one view, the event with ID `3`.
 
 ## Install from source
 
