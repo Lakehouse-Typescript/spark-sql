@@ -107,7 +107,7 @@ try {
   `, orders]);
   assert.equal(
     await runReadmeExample(consumer, 'Connect an Iceberg table', [orders]),
-    '[ [ 2n ] ]',
+    '2n',
     'README Iceberg table example output',
   );
   const tests = ['round-trip.mts'];
