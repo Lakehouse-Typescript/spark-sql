@@ -1,4 +1,4 @@
-# Spark SQL
+# Spark SQL - Run SQL in Node.js or query Apache Spark with Spark Connect
 
 Run SQL over JavaScript data and Apache Iceberg tables inside Node.js.
 For queries on an Apache Spark cluster, use Spark Connect or Spark Thrift
