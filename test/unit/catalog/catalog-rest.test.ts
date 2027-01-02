@@ -15,18 +15,18 @@ import type {
   CatalogTable,
   SqlTableDefinition,
   SqlViewDefinition,
-} from '../../../src/iceberg/catalog/catalog.ts';
+} from '#core/iceberg/catalog/catalog';
 import type {
   IcebergScanOptions,
   IcebergRangeScanOptions,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import type {
   IcebergPartitionField,
-} from '../../../src/iceberg/table-metadata.ts';
-import type { SchemaEdit } from '../../../src/iceberg/write/table-command.ts';
+} from '#core/iceberg/table-metadata';
+import type { SchemaEdit } from '#core/iceberg/write/table-command';
 import type {
   IcebergRow,
-} from '../../../src/iceberg/write/writable-table-source.ts';
+} from '#core/iceberg/write/writable-table-source';
 
 function table(
   name: string,

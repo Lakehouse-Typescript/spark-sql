@@ -7,8 +7,8 @@ import {
   decimal,
   memorySource,
 } from '../../../src/index.ts';
-import { parseSql, parseTableIdentifier } from '../../../src/parser/parse.ts';
-import { qualified } from '../../../src/parser/token-parser.ts';
+import { parseSql, parseTableIdentifier } from '#core/parser/parse';
+import { qualified } from '#core/parser/token-parser';
 
 test('matches LIKE patterns and validates operands and escape characters', async () => {
   const db = new SqlSession();

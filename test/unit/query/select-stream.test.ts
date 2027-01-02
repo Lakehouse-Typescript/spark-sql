@@ -2,20 +2,20 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type {
   ColumnBatch,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import type {
   ColumnCursor,
   Evaluate,
-} from '../../../src/expression/expression.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/expression/expression';
+import type { Expr } from '#core/parser/ast';
+import type { SqlRow } from '#core/values/values';
 import { memorySource, SqlSession } from '../../../src/index.ts';
 import {
   bindWhere,
   canonicalDistinctRow,
   distinctRows,
   filterColumnBatches,
-} from '../../../src/query/select/select-stream.ts';
+} from '#core/query/select/select-stream';
 
 const batch = (values: readonly number[]): ColumnBatch => ({
   rowCount: values.length,

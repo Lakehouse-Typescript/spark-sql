@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { SelectStatement, SetStatement } from '../../../src/parser/ast.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import type { ColumnBatch } from '../../../src/table-source/source.ts';
-import { setRelation } from '../../../src/session/set-operation.ts';
+import type { SelectStatement, SetStatement } from '#core/parser/ast';
+import type { Relation } from '#core/query-plan/plan';
+import type { ColumnBatch } from '#core/table-source/source';
+import { setRelation } from '#core/session/set-operation';
 
 function values(): SelectStatement {
   return { type: 'values', values: [] };

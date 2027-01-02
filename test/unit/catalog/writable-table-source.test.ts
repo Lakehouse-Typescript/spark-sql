@@ -1,29 +1,27 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { SqlSession } from '../../../src/session/session.ts';
-import {
-  icebergWriteRows,
-  writableIcebergSource,
-} from '../../../src/iceberg/write/writable-table-source.ts';
+import { writableIcebergSource } from '../../../src/iceberg.ts';
+import { icebergWriteRows } from '#core/iceberg/write/writable-table-source';
 import type {
   IcebergMutationTable,
-} from '../../../src/iceberg/write/row-mutations.ts';
+} from '#core/iceberg/write/row-mutations';
 import type {
   IcebergRow,
-} from '../../../src/iceberg/write/writable-table-source.ts';
+} from '#core/iceberg/write/writable-table-source';
 import type {
   AppendRequest,
   Column,
   IcebergField,
   IcebergScanOptions,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import type {
   IcebergSnapshotMetadata,
-} from '../../../src/iceberg/table-metadata.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/iceberg/table-metadata';
+import type { SqlRow } from '#core/values/values';
 import type {
   ScanPredicate,
-} from '../../../src/table-source/scan-predicate.ts';
+} from '#core/table-source/scan-predicate';
 
 type DetailedIcebergField = IcebergField & {
   readonly doc?: string;

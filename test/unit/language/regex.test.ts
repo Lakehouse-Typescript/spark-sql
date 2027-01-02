@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import {
   CompiledRegex,
   compileRegex,
-} from '../../../src/expression/regex-engine.ts';
-import { scalarCall } from '../../../src/expression/scalar.ts';
+} from '#core/expression/regex-engine';
+import { scalarCall } from '#core/expression/scalar';
 import { SqlSession } from '../../../src/index.ts';
 
 test('regex functions match, count, extract, and replace captures', async () => {

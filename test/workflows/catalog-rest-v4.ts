@@ -7,11 +7,11 @@ import type {
   Listing,
   SqlOperationOptions,
   SqlTableIdentifier,
-} from '../../src/iceberg/catalog/catalog.ts';
+} from '#core/iceberg/catalog/catalog';
 import type {
   IcebergSchema,
   IcebergSnapshotMetadata,
-} from '../../src/iceberg/table-metadata.ts';
+} from '#core/iceberg/table-metadata';
 import { isList, isRecord } from '../helpers/fixture-values.ts';
 import type { Lake, Workflow } from './lake.ts';
 

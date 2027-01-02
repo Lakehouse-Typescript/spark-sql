@@ -1,184 +1,57 @@
 export {
-  namedRows, type NamedRow, type NamedRowOf, type NamedRowOptions,
-  type NamedRowSource,
-} from './session/named-rows.ts';
-export { SqlSession } from './session/session.ts';
-export { stringifySqlRows } from './values/sql-json.ts';
-export type {
-  QueryBatchOptions, QueryBatchStream,
-} from './session/session-stream.ts';
-export { SqlSession as EmbeddedSparkSession } from './session/session.ts';
-export type { SubstraitPlanLike } from './substrait/plan-to-sql.ts';
-export type {
-  DdlResult,
-  ExecuteResult,
-  ExecuteOptions,
-  QueryExecutionOptions,
-  QueryOptions,
-  QueryPreview,
-  QueryPreviewOptions,
-  QueryResult,
-  QueryStream,
-  ReadOptions,
-  WriteResult,
+  sparkIcebergSource as icebergSource,
+  sparkRestCatalog as icebergRestCatalog,
+  sparkWritableIcebergSource as writableIcebergSource,
+} from 'spark-typescript/sql-core';
+export {
+  SqlSession, SqlSession as EmbeddedSparkSession,
+  type ExecuteResult, type WriteResult,
 } from './session/session.ts';
-export type { RegisterTableResult } from './session/session-register-table.ts';
-export type { PlanStep } from './query-plan/plan.ts';
-export type { AnalyzedPlanStep } from './runtime/profile.ts';
-export type { ScanTelemetry } from './table-source/source.ts';
+export { stringifySqlRows } from './values/sql-json.ts';
+export type { SubstraitPlanLike } from './substrait/plan-to-sql.ts';
 export { arrowSource, type ArrowSourceInput } from
   './table-source/arrow-source.ts';
-export { columnVector, memorySource, memoryTable } from
-  './table-source/source.ts';
-export { icebergSource } from './iceberg/scan/table-source.ts';
-export type {
-  AppendRequest,
-  AppendResult,
-  Column,
-  ColumnBatch,
-  ColumnVector,
-  CountRequest,
-  IcebergColumn,
-  IcebergColumnBatch,
-  IcebergCountOptions,
-  IcebergField,
-  IcebergScanOptions,
-  IcebergScanTable,
-  IcebergSnapshotSelection,
-  IcebergSourceOptions,
-  MutationResult,
-  ScanRequest,
-  TableCommandResult,
-  TableProvider,
-  TableProviderOptimizationCapabilities,
-  TableProviderSnapshotCapabilities,
-  TableProviderWithCapabilities,
-  TableProviderWriteCapabilities,
-  IcebergTableProvider,
-  WritableIcebergTableProvider,
-} from './table-source/source.ts';
-export type {
-  IcebergPredicate,
-  ScanPredicate,
-} from './table-source/scan-predicate.ts';
-export type {
-  IcebergChange,
-  IcebergRangeRead,
-  IcebergRangeScanOptions,
-} from './table-source/source.ts';
-export type {
-  IcebergFieldType,
-  IcebergNestedType,
-} from './table-source/source.ts';
-export type {
-  IcebergMetadataTable,
-} from './iceberg/scan/metadata-table-source.ts';
-export type {
-  IcebergSchema, IcebergSnapshotMetadata,
-} from './iceberg/table-metadata.ts';
 export {
-  icebergLocalCatalog, icebergRestCatalog,
-} from './iceberg/catalog/catalog.ts';
+  SqlError, SqlLimitError, SqlSyntaxError, binary, columnVector, date, decimal,
+  file, formatDate, formatDecimal, formatInterval, formatTimestamp,
+  getSqlErrorCode, icebergLocalCatalog,
+  interval, isSqlError, isSqlLimitError, memorySource, memoryTable, namedRows,
+  time, timestamp, validateSparkSqlLimits as validateSqlLimits,
+} from 'spark-typescript/sql-core';
 export type {
-  IcebergLocalCatalog,
-  IcebergLocalTableDefinitionOptions,
-  IcebergRestCatalog,
-  CatalogTable,
-  Listing,
-  CreateNamespace,
-  AppendDraft,
-  PublishedTable,
-  SqlCatalog,
-  CatalogView,
-  SqlCatalogTable,
-  SqlCatalogView,
-  SqlCatalogViewMetadata,
-  SqlViewDefinition,
-  SqlOperationOptions,
-  SqlDropTableOptions,
-  SqlReplacePartitionsOptions,
-  SqlWriteOptions,
-  SqlConstraintEdit,
-  SqlConstraintInput,
+  AlterTableAction, AnalyzedPlanStep, AppendDraft, AppendRequest, AppendResult,
+  CatalogTable, CatalogView, Column, ColumnBatch, ColumnVector, CompactOptions,
+  CountRequest, CreateNamespace, DdlResult, Decimal, ExecuteOptions,
+  ExpireOptions, IcebergAppendTable, IcebergChange, IcebergColumn,
+  IcebergColumnBatch, IcebergCountOptions, IcebergField, IcebergFieldType,
+  IcebergFormatVersion, IcebergLocalCatalog,
+  IcebergLocalTableDefinitionOptions, IcebergMetadataTable,
+  IcebergMutationTable, IcebergNestedType, IcebergPartitionField,
+  IcebergPredicate, IcebergRangeRead, IcebergRangeScanOptions,
+  IcebergRestCatalog, IcebergRow, IcebergScanOptions, IcebergScanTable,
+  IcebergSchema, IcebergSnapshotMetadata, IcebergSnapshotSelection,
+  IcebergSourceOptions, IcebergSqlColumnType, IcebergSqlField,
+  IcebergSqlPrimitive, IcebergTableAdmin, IcebergTableProvider, IcebergValue,
+  Listing, MutationRequest, MutationResult, NamedRow, NamedRowOf,
+  NamedRowOptions, NamedRowSource, NativeMergeAction, NativeMergeOptions,
+  NativePositionDelete, NativeRow, NativeUpdate, PlanStep, ProcedureAction,
+  PublishedTable, QueryBatchOptions, QueryBatchStream, QueryExecutionOptions,
+  QueryOptions, QueryPreview, QueryPreviewOptions, QueryResult, QueryStream,
+  ReadOptions, RegisterTableResult, RemoveOrphanFilesOptions,
+  RemoveOrphanFilesResult, RewriteOptions, RowAction, RowPatch, ScanPredicate,
+  ScanRequest, ScanTelemetry, SchemaEdit, SchemaEditor, SqlBinary,
+  SqlCalendarInterval, SqlCatalog, SqlCatalogTable, SqlCatalogView,
+  SqlCatalogViewMetadata, SqlConstraintEdit, SqlConstraintInput, SqlDate,
+  SqlDropTableOptions, SqlErrorCode, SqlFile, SqlInterval, SqlIntervalSqlType,
+  SqlIntervalType, SqlLimitName, SqlLimitUnit,
+  SparkLimitSnapshot as SqlLimitSnapshot, SparkSqlLimits as SqlLimits,
+  SqlList, SqlMap, SqlOperationOptions, SqlReplacePartitionsOptions, SqlRow,
+  SparkSessionOptions as SqlSessionOptions, SqlStandardInterval, SqlStruct,
   SqlTableDefinition,
-  SqlTableIdentifier,
-  IcebergSqlColumnType,
-  IcebergSqlField,
-} from './iceberg/catalog/catalog.ts';
-export {
-  writableIcebergSource,
-} from './iceberg/write/writable-table-source.ts';
-export type {
-  IcebergAppendTable,
-} from './iceberg/write/writable-table-source.ts';
-export type {
-  IcebergRow,
-  IcebergValue,
-  WritableIcebergSourceOptions,
-} from './iceberg/write/writable-table-source.ts';
-export type {
-  IcebergTableAdmin,
-  RemoveOrphanFilesOptions,
-  RemoveOrphanFilesResult,
-  ExpireOptions,
-  RewriteOptions,
-  CompactOptions,
-  SchemaEdit,
-  SchemaEditor,
-} from './iceberg/write/table-command.ts';
-export type {
-  AlterTableAction, ProcedureAction, TableAction,
-} from './table-action.ts';
-export type {
-  IcebergFormatVersion,
-  UpgradeableIcebergFormatVersion,
-} from './iceberg/format-version.ts';
-export type { IcebergPartitionField } from './iceberg/table-metadata.ts';
-export type {
-  IcebergSqlPrimitive,
-} from './iceberg/catalog/catalog-primitives.ts';
-export type {
-  MutationRequest,
-  RowAction,
-  RowPatch,
-} from './session/mutation.ts';
-export type {
-  IcebergMutationTable,
-  NativeMergeOptions,
-  NativeMergeAction,
-  NativePositionDelete,
-  NativeRow,
-  NativeUpdate,
-} from './iceberg/write/row-mutations.ts';
-export { getSqlErrorCode, SqlError, SqlSyntaxError } from './shared/errors.ts';
-export type { SqlErrorCode } from './shared/errors.ts';
-export { SqlLimitError, validateSqlLimits } from './runtime/limits.ts';
-export type {
-  SqlLimits, SqlLimitSnapshot, SqlSessionOptions,
-} from './runtime/limits.ts';
-export {
-  binary, date, decimal, file, formatDate, formatDecimal, time,
-} from './values/values.ts';
-export type {
-  Decimal,
-  SqlBinary,
-  SqlFile,
-  SqlDate,
-  SqlTime,
-  SqlVariant,
-  SqlList,
-  SqlMap,
-  SqlRow,
-  SqlStruct,
-  SqlType,
-  SqlValue,
-} from './values/values.ts';
-export { formatTimestamp, timestamp } from './values/timestamp.ts';
-export type { SqlTimestamp } from './values/timestamp.ts';
-export { formatInterval, interval } from './values/interval.ts';
-export type {
-  SqlCalendarInterval, SqlInterval, SqlIntervalSqlType,
-  SqlIntervalType, SqlStandardInterval,
-} from './values/interval.ts';
-export { isSqlError, isSqlLimitError } from './error-definitions.ts';
-export type { SqlLimitName, SqlLimitUnit } from './error-definitions.ts';
+  SqlTableIdentifier, SqlTime, SqlTimestamp, SqlType, SqlValue, SqlVariant,
+  SqlViewDefinition, SqlWriteOptions, TableAction, TableCommandResult,
+  TableProvider, TableProviderOptimizationCapabilities,
+  TableProviderSnapshotCapabilities, TableProviderWithCapabilities,
+  TableProviderWriteCapabilities, UpgradeableIcebergFormatVersion,
+  WritableIcebergSourceOptions, WritableIcebergTableProvider,
+} from 'spark-typescript/sql-core';

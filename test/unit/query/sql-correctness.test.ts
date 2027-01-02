@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { requireValue } from '../../../src/shared/require-value.ts';
+import { requireValue } from '#core/shared/require-value';
 import {
   SqlSession,
   date,
@@ -21,20 +21,20 @@ import type {
 import type {
   IcebergAppendTable,
   IcebergRow,
-} from '../../../src/iceberg/write/writable-table-source.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { localFilters } from '../../../src/query/join/join.ts';
-import { filterKeyLimit } from '../../../src/query/join/join-keys.ts';
+} from '#core/iceberg/write/writable-table-source';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { localFilters } from '#core/query/join/join';
+import { filterKeyLimit } from '#core/query/join/join-keys';
 import {
   estimateScanFilterRows,
   estimateSqlFilterRows,
-} from '../../../src/query-plan/filter-estimate.ts';
-import { lowerScan } from '../../../src/query-plan/plan.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+} from '#core/query-plan/filter-estimate';
+import { lowerScan } from '#core/query-plan/plan';
+import { parseSql } from '#core/parser/parse';
 import {
   applyOuterDimensionBeforeFanout,
-} from '../../../src/session/session-from-optimizer.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
+} from '#core/session/session-from-optimizer';
+import type { Relation } from '#core/query-plan/plan';
 import { loadPartitionProgram } from '../../helpers/fixture-values.ts';
 
 function session(): SqlSession {

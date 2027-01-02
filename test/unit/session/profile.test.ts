@@ -3,17 +3,17 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { SqlSession } from '../../../src/index.ts';
 import type { IcebergScanTable, QueryResult } from '../../../src/index.ts';
-import { flattenBatches } from '../../../src/query-plan/plan.ts';
-import type { Relation, RowBatch } from '../../../src/query-plan/plan.ts';
+import { flattenBatches } from '#core/query-plan/plan';
+import type { Relation, RowBatch } from '#core/query-plan/plan';
 import {
   analyzePlan,
   measureRows,
   profileRepeatedPlan,
   profiled,
   scanTelemetry,
-} from '../../../src/runtime/profile.ts';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/runtime/profile';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { SqlRow } from '#core/values/values';
 
 function profileRows({ columns, rows }: QueryResult) {
   return rows.map((row) =>

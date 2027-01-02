@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { SessionPlanner } from '../../../src/session/session-plan.ts';
+import { resolveLimits } from '#core/runtime/limits';
+import { SessionPlanner } from '#core/session/session-plan';
 import {
   date,
   decimal,
@@ -12,11 +12,11 @@ import type {
   AppendRequest,
   TableProviderWithCapabilities,
 } from '../../../src/index.ts';
-import type { RuntimeTableProvider } from '../../../src/table-source/source.ts';
-import type { MutationRequest } from '../../../src/session/mutation.ts';
-import { insertRows } from '../../../src/session/session-writes.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+import type { RuntimeTableProvider } from '#core/table-source/source';
+import type { MutationRequest } from '#core/session/mutation';
+import { insertRows } from '#core/session/session-writes';
+import { parseSql } from '#core/parser/parse';
+import type { SqlRow } from '#core/values/values';
 
 function writableTable(
   write: (request: AppendRequest) => Promise<{

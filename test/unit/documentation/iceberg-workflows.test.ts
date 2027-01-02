@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { parseSql } from '../../../src/parser/parse.ts';
-import { tokenize } from '../../../src/parser/tokenize.ts';
+import { parseSql } from '#core/parser/parse';
+import { tokenize } from '#core/parser/tokenize';
 
 const workflowDirectory = new URL('../../workflows/', import.meta.url);
 const suite = readFileSync(

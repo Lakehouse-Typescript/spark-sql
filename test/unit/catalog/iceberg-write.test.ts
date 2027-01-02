@@ -1,26 +1,26 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyMutation } from '../../../src/iceberg/write/row-mutations.ts';
+import { applyMutation } from '#core/iceberg/write/row-mutations';
 import type {
   IcebergMutationTable,
   NativeMergeOptions,
   NativeRow,
-} from '../../../src/iceberg/write/row-mutations.ts';
-import { convertIcebergField } from '../../../src/iceberg/scan/read-values.ts';
-import { writeValue } from '../../../src/iceberg/write/write-values.ts';
+} from '#core/iceberg/write/row-mutations';
+import { convertIcebergField } from '#core/iceberg/scan/read-values';
+import { writeValue } from '#core/iceberg/write/write-values';
 import type {
   IcebergField,
   IcebergNestedType,
-} from '../../../src/table-source/source.ts';
-import type { MutationRequest } from '../../../src/session/mutation.ts';
+} from '#core/table-source/source';
+import type { MutationRequest } from '#core/session/mutation';
 import type {
   IcebergPredicate, ScanPredicate,
-} from '../../../src/table-source/scan-predicate.ts';
-import { binary, date, decimal, time } from '../../../src/values/values.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { file } from '../../../src/values/values-file.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
-import { orderedStruct } from '../../../src/values/struct-order.ts';
+} from '#core/table-source/scan-predicate';
+import { binary, date, decimal, time } from '#core/values/values';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { file } from '#core/values/values-file';
+import { timestamp } from '#core/values/timestamp';
+import { orderedStruct } from '#core/values/struct-order';
 
 const fields: readonly IcebergField[] = [
   { name: '__iceberg_sql_source', type: 'long', required: true },

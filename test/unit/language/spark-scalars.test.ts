@@ -4,15 +4,15 @@ import { SqlSession } from '../../../src/session/session.ts';
 import {
   formatSparkDateTime,
   parseSparkDate,
-} from '../../../src/expression/spark-datetime-format.ts';
-import { sparkScalar } from '../../../src/expression/spark-scalar.ts';
-import { cast, bindTryCast } from '../../../src/expression/expression-cast.ts';
-import type { SqlType, SqlValue } from '../../../src/values/values.ts';
-import { binary, date, decimal } from '../../../src/values/values.ts';
+} from '#core/expression/spark-datetime-format';
+import { sparkScalar } from '#core/expression/spark-scalar';
+import { cast, bindTryCast } from '#core/expression/expression-cast';
+import type { SqlType, SqlValue } from '#core/values/values';
+import { binary, date, decimal } from '#core/values/values';
 import {
   interval,
   makeCalendarInterval,
-} from '../../../src/values/interval.ts';
+} from '#core/values/interval';
 import {
   addMonths,
   dateParts,
@@ -23,8 +23,8 @@ import {
   makeDate,
   castDate,
   formatDate,
-} from '../../../src/values/values-date.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
+} from '#core/values/values-date';
+import { timestamp } from '#core/values/timestamp';
 
 function scalar(
   name: string,

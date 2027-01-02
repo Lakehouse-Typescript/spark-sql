@@ -3,12 +3,12 @@ import { test } from 'node:test';
 import {
   type IcebergColumn, SqlSession, isSqlError, memorySource,
 } from '../../../src/index.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import { joinRelations } from '../../../src/query/join/join-relation.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
-import { executionSignal } from '../../../src/runtime/working-memory.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { decimal } from '../../../src/values/values.ts';
+import type { Relation } from '#core/query-plan/plan';
+import { joinRelations } from '#core/query/join/join-relation';
+import type { Expr } from '#core/parser/ast';
+import { executionSignal } from '#core/runtime/working-memory';
+import { resolveLimits } from '#core/runtime/limits';
+import { decimal } from '#core/values/values';
 
 function sqlCode(error: unknown) {
   if (!isSqlError(error)) {throw error;}

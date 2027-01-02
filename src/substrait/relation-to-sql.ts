@@ -1,4 +1,4 @@
-import { invalidArgument } from '../shared/errors.ts';
+import { invalidArgument } from 'spark-typescript/sql-core';
 import { renderAggregateCall } from './aggregates-to-sql.ts';
 import { renderExpression } from './expression-renderer.ts';
 import { buildCrossFilter } from './cross-filter.ts';

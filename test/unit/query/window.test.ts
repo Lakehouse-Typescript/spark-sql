@@ -7,26 +7,26 @@ import {
   SqlSession,
   timestamp,
 } from '../../../src/index.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
+import { parseSql } from '#core/parser/parse';
+import type { Expr } from '#core/parser/ast';
 import type {
   Evaluate,
   ExpressionContext,
-} from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
 import type {
   SubqueryExpression,
-} from '../../../src/expression/expression-context.ts';
+} from '#core/expression/expression-context';
 import {
   prepareFrameAggregate,
-} from '../../../src/query/aggregate/aggregate.ts';
-import { frameEdge } from '../../../src/query/window/window-frame.ts';
+} from '#core/query/aggregate/aggregate';
+import { frameEdge } from '#core/query/window/window-frame';
 import {
   prepareWindows,
   windowCalls,
   windowsByName,
-} from '../../../src/query/window/window.ts';
-import { operation } from '../../../src/query/window/window-operation.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/query/window/window';
+import { operation } from '#core/query/window/window-operation';
+import type { SqlRow } from '#core/values/values';
 
 test('requires ordering for ranking windows and accepts aggregate filters', async () => {
   const sql = new SqlSession();

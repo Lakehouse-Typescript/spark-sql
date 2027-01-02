@@ -1,22 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
+import { parseSql } from '#core/parser/parse';
+import type { Expr } from '#core/parser/ast';
 import {
   coefficient,
   compact,
   compileDecimalColumn,
   exactArithmetic,
   rowCoefficient,
-} from '../../../src/query/aggregate/column-aggregate-coefficient.ts';
-import type { ColumnVector } from '../../../src/table-source/source.ts';
+} from '#core/query/aggregate/column-aggregate-coefficient';
+import type { ColumnVector } from '#core/table-source/source';
 import type {
   ExpressionContext,
   ScopeColumn,
   SubqueryExpression,
-} from '../../../src/expression/expression.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { decimal } from '../../../src/values/values.ts';
+} from '#core/expression/expression';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { decimal } from '#core/values/values';
 
 function expression(sql: string): Expr {
   const statement = parseSql(`SELECT ${sql}`);
@@ -31,7 +31,7 @@ function expression(sql: string): Expr {
 }
 
 function context(columns: readonly ScopeColumn[]): ExpressionContext {
-  return { columns, parameters: [] };
+  return { columns, parameters: [], checkedDecimalArithmetic: true };
 }
 
 function coefficientVector(

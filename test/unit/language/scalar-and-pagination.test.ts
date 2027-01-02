@@ -13,12 +13,12 @@ import type {
   SqlRow,
   TableProviderWithCapabilities,
 } from '../../../src/index.ts';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { Expr } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import { run as runTopNPartition } from
-  '../../../src/query/select/top-n-partition.ts';
-import { requireValue } from '../../../src/shared/require-value.ts';
+  '#core/query/select/top-n-partition';
+import { requireValue } from '#core/shared/require-value';
 import { loadPartitionProgram } from '../../helpers/fixture-values.ts';
 
 test('evaluates Spark-style string functions, including Unicode and null concatenation', async () => {
@@ -567,7 +567,7 @@ test('merges bounded scan partitions using hidden sort keys and stable ties befo
       program: URL,
       input: unknown,
     ) {
-      assert.equal(program.pathname.split('/').pop(), 'top-n-partition.ts');
+      assert.equal(program.pathname.split('/').pop(), 'top-n-partition.js');
       assert.deepEqual(
         request.columns.map(({ name }) => name),
         ['id', 'score'],

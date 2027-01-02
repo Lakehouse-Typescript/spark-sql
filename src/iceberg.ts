@@ -1,12 +1,40 @@
-export { icebergSource } from './iceberg/scan/table-source.ts';
-export { icebergLocalCatalog, icebergRestCatalog } from
-  './iceberg/catalog/catalog.ts';
-export { writableIcebergSource } from
-  './iceberg/write/writable-table-source.ts';
-export type * from './table-source/source.ts';
-export type * from './iceberg/catalog/catalog.ts';
-export type * from './iceberg/table-metadata.ts';
-export type * from './iceberg/write/writable-table-source.ts';
-export type * from './iceberg/write/table-command.ts';
-export type * from './iceberg/write/row-mutations.ts';
-export type * from './iceberg/format-version.ts';
+export {
+  icebergSource, icebergLocalCatalog, icebergRestCatalog,
+  writableIcebergSource,
+} from './index.ts';
+export type {
+  AppendDraft, AppendRequest, AppendResult, CatalogTable, CatalogView, Column,
+  ColumnBatch, ColumnVector, CompactOptions, CountRequest, CreateNamespace,
+  EngineColumn, ExpireOptions, IcebergAppendTable, IcebergChange,
+  IcebergColumn, IcebergColumnBatch, IcebergConstraintMetadata,
+  IcebergCountOptions, IcebergField, IcebergFieldType, IcebergFormatVersion,
+  IcebergLocalCatalog, IcebergLocalTableDefinitionOptions,
+  IcebergMutationTable, IcebergNestedType, IcebergPartitionField,
+  IcebergRangeRead, IcebergRangeScanOptions, IcebergRestCatalog, IcebergRow,
+  IcebergScanOptions, IcebergScanTable, IcebergSchema,
+  IcebergSnapshotMetadata, IcebergSnapshotSelection, IcebergSourceOptions,
+  IcebergSqlColumnType, IcebergSqlField, IcebergTableAdmin,
+  IcebergTableProvider, IcebergValue, Listing, MutationResult,
+  NativeMergeAction, NativeMergeOptions, NativePositionDelete, NativeRow,
+  NativeUpdate, PublishedTable, RemoveOrphanFilesOptions,
+  RemoveOrphanFilesResult, RewriteOptions, RuntimeTableProvider, ScanRequest,
+  ScanTelemetry, SchemaEdit, SchemaEditor, SqlCatalog, SqlCatalogTable,
+  SqlCatalogView, SqlCatalogViewMetadata, SqlConstraintEdit,
+  SqlConstraintInput, SqlDropTableOptions, SqlOperationOptions,
+  SqlReplacePartitionsOptions, SqlTableDefinition, SqlTableIdentifier,
+  SqlViewDefinition, SqlWriteOptions, TableAction, TableCommandResult,
+  TableProvider, TableProviderOptimizationCapabilities,
+  TableProviderSnapshotCapabilities, TableProviderWithCapabilities,
+  TableProviderWriteCapabilities, UpgradeableIcebergFormatVersion,
+  WritableIcebergSourceOptions, WritableIcebergTableProvider, applyMutation,
+  catalogError, columnDefaultsFormatVersion, columnVector, currentSchema,
+  defaultIcebergFormatVersion, exactLong, fieldsAtSnapshot,
+  fileAndConstraintsFormatVersion, icebergConstraintInput,
+  icebergDefaultValue, icebergType, icebergWriteRows,
+  isSupportedIcebergFormatVersion, isUpgradeableIcebergFormatVersion,
+  memorySource, memoryTable, minimumIcebergFormatVersion, partitionField,
+  partitionFields, puffinDistinctValues, rebindFields, resolveProcedure,
+  runTableAction, snapshotIdForSelection, snapshotRowEstimate,
+  supportedIcebergFormatVersions, tableDefinition,
+  upgradeableIcebergFormatVersions,
+} from 'spark-typescript/sql-core/adapters';

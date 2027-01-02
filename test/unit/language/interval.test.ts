@@ -19,8 +19,8 @@ import {
   makeCalendarInterval,
   multiUnitInterval,
   qualifiedInterval,
-} from '../../../src/values/interval.ts';
-import type { SqlIntervalType } from '../../../src/values/interval.ts';
+} from '#core/values/interval';
+import type { SqlIntervalType } from '#core/values/interval';
 
 test('round-trips the ANSI interval qualifiers and Spark multi-unit literals', async () => {
   const sql = new SqlSession();

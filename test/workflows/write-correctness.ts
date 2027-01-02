@@ -7,7 +7,7 @@ import type {
   IcebergLocalCatalog, SqlStruct, SqlVariant,
   SqlMap, SqlValue,
 } from '../../src/index.ts';
-import { partitionFields } from '../../src/iceberg/table-metadata.ts';
+import { partitionFields } from '#core/iceberg/table-metadata';
 import { registerWritable, rows } from './lake.ts';
 import type { Lake, Workflow } from './lake.ts';
 import { openSqlite } from './sql-features.ts';

@@ -4,22 +4,22 @@ import type {
   Evaluate,
   ExpressionContext,
   ScopeColumn,
-} from '../../../src/expression/expression.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
+} from '#core/expression/expression';
+import { parseSql } from '#core/parser/parse';
+import type { Expr } from '#core/parser/ast';
 import {
   estimatedDistinct,
   groupColumnBatches,
   groupExpressionColumnBatches,
   groupingColumnSlots,
-} from '../../../src/query/aggregate/column-groups.ts';
-import type { ColumnBatch } from '../../../src/table-source/source.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
+} from '#core/query/aggregate/column-groups';
+import type { ColumnBatch } from '#core/table-source/source';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { resolveLimits } from '#core/runtime/limits';
 import {
   executionSignal,
   workingMemory,
-} from '../../../src/runtime/working-memory.ts';
+} from '#core/runtime/working-memory';
 
 interface TestGroup {
   example: SqlRow;

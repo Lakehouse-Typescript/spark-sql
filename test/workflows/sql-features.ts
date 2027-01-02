@@ -10,7 +10,7 @@ import {
   timestamp,
 } from '../../src/index.ts';
 import type { IcebergLocalCatalog, SqlRow } from '../../src/index.ts';
-import { requireValue } from '../../src/shared/require-value.ts';
+import { requireValue } from '#core/shared/require-value';
 import { isRecord } from '../helpers/fixture-values.ts';
 import {
   register,
@@ -113,12 +113,17 @@ export const sqlFeatures: Workflow[] = [
         assert(updated.kind === 'write');
         assert.equal(updated.operation, 'update');
         assert(updated.metadataLocation);
+        const orders = await catalog.loadTable({
+          namespace: ['app'], name: 'orders',
+        });
+        const countedDelete = 'deleteWhereWithCount' in orders &&
+          typeof orders.deleteWhereWithCount === 'function';
         const deleted = await db.execute(
           'DELETE FROM orders WHERE id <=> 3 AND amount IS DISTINCT FROM 8.50',
         );
         assert(deleted.kind === 'write');
         assert.equal(deleted.operation, 'delete');
-        assert.equal(deleted.rowsAffected, undefined);
+        assert.equal(deleted.rowsAffected, countedDelete ? 1n : undefined);
         const merged = await db.execute(
           'MERGE INTO lake.app.orders t\n' +
             "          USING (VALUES (1, 'east', 22.00), (4, 'west', " +

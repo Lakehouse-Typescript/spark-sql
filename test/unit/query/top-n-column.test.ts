@@ -1,11 +1,11 @@
-import { resolveLimits } from '../../../src/runtime/limits.ts';
+import { resolveLimits } from '#core/runtime/limits';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSql } from '../../../src/parser/parse.ts';
-import { selectRelation } from '../../../src/query/select/select.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import { decimal } from '../../../src/values/values.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+import { parseSql } from '#core/parser/parse';
+import { selectRelation } from '#core/query/select/select';
+import type { Relation } from '#core/query-plan/plan';
+import { decimal } from '#core/values/values';
+import type { SqlRow } from '#core/values/values';
 
 const rows: readonly SqlRow[] = [
   [1, decimal('3.00'), 'a'],

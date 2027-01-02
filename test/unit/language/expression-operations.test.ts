@@ -3,22 +3,22 @@ import { test } from 'node:test';
 import {
   requireBigint,
   requireValue,
-} from '../../../src/shared/require-value.ts';
+} from '#core/shared/require-value';
 import { SqlSession } from '../../../src/index.ts';
-import { decimal } from '../../../src/values/values.ts';
+import { decimal } from '#core/values/values';
 import {
   interval,
   makeCalendarInterval,
-} from '../../../src/values/interval.ts';
+} from '#core/values/interval';
 import {
   expressionFieldType,
   expressionType,
-} from '../../../src/expression/expression-types.ts';
+} from '#core/expression/expression-types';
 import type {
   ExpressionContext,
-} from '../../../src/expression/expression-context.ts';
-import type { Expr, ExprRef } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+} from '#core/expression/expression-context';
+import type { Expr, ExprRef } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import {
   columnAccess,
   columnIndex,
@@ -30,14 +30,14 @@ import {
   referencePath,
   structField,
   unknownColumn,
-} from '../../../src/expression/expression-columns.ts';
+} from '#core/expression/expression-columns';
 import {
   compileExpression,
   compileColumnExpression,
   decimalExpressionType,
   type ScopeColumn,
-} from '../../../src/expression/expression.ts';
-import { orderedStruct } from '../../../src/values/struct-order.ts';
+} from '#core/expression/expression';
+import { orderedStruct } from '#core/values/struct-order';
 
 function parsedExpression(sql: string): Expr {
   const statement = parseSql(`SELECT ${sql}`);

@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { requireValue } from '../../../src/shared/require-value.ts';
+import { requireValue } from '#core/shared/require-value';
 import {
   expressionChildren,
   expressionKey,
   selectExpressions,
-} from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
 import type {
   ExpressionContext,
   ScopeColumn,
-} from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
 import {
   aliasExpression,
   estimatePageRows,
@@ -21,10 +21,10 @@ import {
   rowNumberLimit,
   selectedName,
   validateGrouping,
-} from '../../../src/query/select/select-shaping.ts';
-import type { Expr, SelectedColumn } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
+} from '#core/query/select/select-shaping';
+import type { Expr, SelectedColumn } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
+import type { Relation } from '#core/query-plan/plan';
 
 function columns(sql: string): SelectedColumn[] {
   const statement = parseSql(`SELECT ${sql}`);
@@ -52,7 +52,7 @@ test('expands wildcards and resolves SELECT aliases in expressions', () => {
     expandColumns(columns('t.*'), scope).map(({ expr }) => expr),
     [{ type: 'ref', name: 'id', table: { name: 't', schema: undefined } }],
   );
-  assert.throws(() => expandColumns(columns('missing.*'), scope), {
+  assert.throws(() => expandColumns(columns('missing.*'), scope, true), {
     sqlCode: 'COLUMN_NOT_FOUND',
   });
   assert.deepEqual(expandColumns(null, scope), []);

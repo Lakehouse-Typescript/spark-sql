@@ -96,6 +96,19 @@ for (const statement of statements(catalogFile)) {
   ) {
     continue;
   }
+  // Shared error classes are registered in the runtime's catalog.
+  if (statement.source.value === 'spark-typescript/sql-core/errors') {
+    const shared = await import('spark-typescript/errors');
+    const core = await import(statement.source.value);
+    for (const specifier of statement.specifiers) {
+      const key = name(specifier.local);
+      if (specifier.exportKind !== 'type' &&
+          (!(key in shared) || shared[key] !== core[key])) {
+        problems.push(`Shared error export ${key} differs from its catalog`);
+      }
+    }
+    continue;
+  }
   const file = resolveSource(catalogFile, statement.source.value);
   if (!file) {
     problems.push(

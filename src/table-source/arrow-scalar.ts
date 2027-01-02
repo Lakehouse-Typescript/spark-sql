@@ -1,17 +1,15 @@
-import { SqlError } from '../shared/errors.ts';
 import {
-  maximumDecimalPrecision,
+  power10, maximumDecimalPrecision,
   maximumSigned64,
   millisecondsPerDayBigInt,
   minimumSigned64,
   nanosecondsPerMicrosecond,
   nanosecondsPerMillisecond,
   nanosecondsPerSecond,
-} from '../values/constants.ts';
-import { timestamp } from '../values/timestamp.ts';
+} from 'spark-typescript/sql-core/adapters';
 import {
-  binary, date, decimal, power10, time, type SqlType, type SqlValue,
-} from '../values/values.ts';
+  binary, date, decimal, SqlError, time, timestamp, type SqlType, type SqlValue,
+} from 'spark-typescript/sql-core';
 
 interface Scalar {
   type: SqlType;

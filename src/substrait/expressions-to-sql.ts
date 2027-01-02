@@ -1,4 +1,4 @@
-import { invalidArgument } from '../shared/errors.ts';
+import { invalidArgument } from 'spark-typescript/sql-core';
 import {
   hasMeaningfulValue,
   index,

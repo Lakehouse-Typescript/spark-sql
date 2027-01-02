@@ -1,4 +1,4 @@
-import { invalidArgument, SqlError } from '../shared/errors.ts';
+import { invalidArgument, SqlError } from 'spark-typescript/sql-core';
 
 /** Top-level structure accepted by SqlSession.querySubstrait. */
 export interface SubstraitPlanLike {

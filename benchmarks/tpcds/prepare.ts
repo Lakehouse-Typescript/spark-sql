@@ -10,7 +10,7 @@ import {
   parseRows,
 } from '../common/fixture-data.ts';
 import { quoteSqlString } from '../common/format.ts';
-import { quoteSqlIdentifier } from '../../src/shared/format.ts';
+import { quoteSqlIdentifier } from '#core/shared/format';
 
 const [directory = '.benchmark/tpcds-sf1', ...requested] =
   process.argv.slice(2);

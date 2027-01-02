@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sparkHashCall } from '../../../src/expression/spark-hash.ts';
+import { sparkHashCall } from '#core/expression/spark-hash';
 import { SqlSession } from '../../../src/session/session.ts';
-import type { ScalarCall } from '../../../src/expression/scalar-signature.ts';
-import type { SqlType, SqlValue } from '../../../src/values/values.ts';
+import type { ScalarCall } from '#core/expression/scalar-signature';
+import type { SqlType, SqlValue } from '#core/values/values';
 import {
   binary,
   date,
   decimal,
   file,
   time,
-} from '../../../src/values/values.ts';
+} from '#core/values/values';
 import {
   interval,
   makeCalendarInterval,
-} from '../../../src/values/interval.ts';
-import { orderedStruct } from '../../../src/values/struct-order.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
-import { encodeJsonVariant } from '../../../src/values/variant.ts';
+} from '#core/values/interval';
+import { orderedStruct } from '#core/values/struct-order';
+import { timestamp } from '#core/values/timestamp';
+import { encodeJsonVariant } from '#core/values/variant';
 
 function hashCall(name: string, args: readonly SqlType[]): ScalarCall {
   const result = sparkHashCall(name, args);

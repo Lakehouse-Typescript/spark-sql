@@ -1,4 +1,4 @@
-import { invalidArgument } from '../shared/errors.ts';
+import { invalidArgument } from 'spark-typescript/sql-core';
 import { compileSubstraitRelation } from './relation-to-sql.ts';
 import { functionUrn } from './expressions-to-sql.ts';
 import {

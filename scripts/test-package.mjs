@@ -108,7 +108,7 @@ try {
   const metadata = await readFile(manifestPath, 'utf8');
   const manifest = JSON.parse(metadata);
   assert.deepEqual(manifest.dependencies ?? {}, {
-    'spark-typescript': '>=0.1.1',
+    'spark-typescript': '>=0.6.0',
     '@noble/hashes': '>=2.4.0',
   });
   for (const peer of [

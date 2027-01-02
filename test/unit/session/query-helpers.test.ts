@@ -6,7 +6,7 @@ import {
   type SqlLimitName, type SqlLimitUnit, type SqlValue,
 } from '../../../src/index.ts';
 import { isSqlLimitError as fromCatalog } from '../../../src/error-catalog.ts';
-import { isWorkingMemoryLimit } from '../../../src/runtime/limits.ts';
+import { isWorkingMemoryLimit } from '#core/runtime/limits';
 
 const two = 'SELECT 1 AS id UNION ALL SELECT 2 AS id';
 const empty = 'SELECT 1 AS id WHERE FALSE';

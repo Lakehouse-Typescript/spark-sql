@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Expr } from '../../../src/parser/ast.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
+import type { Expr } from '#core/parser/ast';
+import type { Relation } from '#core/query-plan/plan';
 import {
   compileJoinColumnKey,
   estimateJoin,
@@ -9,8 +9,8 @@ import {
   joinKey,
   joinKeyGroups,
   keysFor,
-} from '../../../src/query/join/join-keys.ts';
-import { decimal, rowKey } from '../../../src/values/values.ts';
+} from '#core/query/join/join-keys';
+import { decimal, rowKey } from '#core/values/values';
 
 test('builds composite join keys after type coercion', () => {
   assert.equal(

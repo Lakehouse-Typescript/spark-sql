@@ -1,17 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { Expr, From } from '../../../src/parser/ast.ts';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { Expr, From } from '#core/parser/ast';
 import {
   localFilters,
   localScanConditions,
   scanConditions,
-} from '../../../src/query/join/join-predicates.ts';
+} from '#core/query/join/join-predicates';
 import type {
   PredicateCandidate,
-} from '../../../src/query/join/join-predicates.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
+} from '#core/query/join/join-predicates';
+import type { Relation } from '#core/query-plan/plan';
+import type { SqlRow, SqlValue } from '#core/values/values';
 
 function ref(name: string, table?: string): Expr {
   return {

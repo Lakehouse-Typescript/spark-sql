@@ -13,8 +13,8 @@ import type {
   ScanRequest,
   SqlValue,
 } from '../../../src/index.ts';
-import type { MutationRequest } from '../../../src/session/mutation.ts';
-import { valueBytes } from '../../../src/runtime/working-memory.ts';
+import type { MutationRequest } from '#core/session/mutation';
+import { valueBytes } from '#core/runtime/working-memory';
 
 const columns: readonly Column[] = [{ name: 'n', type: 'integer' }];
 const numbers = memorySource(columns, [[4], [1], [3], [2]], 1);

@@ -8,7 +8,7 @@ import {
 import type {
   ScanRequest, SqlCatalog, SqlSessionOptions, TableProvider,
 } from '../../../src/index.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+import { parseSql } from '#core/parser/parse';
 
 const denied = { sqlCode: 'ACCESS_DENIED' };
 const orders = memorySource([

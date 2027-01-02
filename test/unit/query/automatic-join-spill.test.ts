@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Expr } from '../../../src/parser/ast.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import { joinRelations } from '../../../src/query/join/join-relation.ts';
-import { resolveLimits, SqlLimitError } from '../../../src/runtime/limits.ts';
-import { executionSignal } from '../../../src/runtime/working-memory.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+import type { Expr } from '#core/parser/ast';
+import type { Relation } from '#core/query-plan/plan';
+import { joinRelations } from '#core/query/join/join-relation';
+import { resolveLimits, SqlLimitError } from '#core/runtime/limits';
+import { executionSignal } from '#core/runtime/working-memory';
+import type { SqlRow } from '#core/values/values';
 
 const equality: Expr = {
   type: 'binary', op: '=',

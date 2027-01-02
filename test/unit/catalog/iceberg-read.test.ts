@@ -3,36 +3,38 @@ import { test } from 'node:test';
 import {
   convertIcebergField,
   convertIcebergValue,
-  icebergColumn,
+  icebergColumn as readColumn,
   icebergDecimalVector,
   icebergNestedType,
   writeIcebergFile,
-} from '../../../src/iceberg/scan/read-values.ts';
+} from '#core/iceberg/scan/read-values';
 import {
   isMetadataTable,
   isWholeHistoryMetadataTable,
   metadataScanTable,
-} from '../../../src/iceberg/scan/metadata-table-source.ts';
+} from '#core/iceberg/scan/metadata-table-source';
 import {
   run as collectPartitions,
   transfer as partitionBuffers,
-} from '../../../src/iceberg/scan/column-partition-collect.ts';
+} from '#core/iceberg/scan/column-partition-collect';
 import {
   maxCollectedPartitionBytes,
   maxCollectedPartitionRows,
-} from '../../../src/iceberg/scan/scan-policy.ts';
+} from '#core/iceberg/scan/scan-policy';
 import type {
   IcebergColumnBatch,
   IcebergField,
   IcebergScanTable,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import type {
   IcebergMetadataTable,
-} from '../../../src/iceberg/scan/metadata-table-source.ts';
+} from '#core/iceberg/scan/metadata-table-source';
 import {
   binary, date, decimal, file, time,
-} from '../../../src/values/values.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
+} from '#core/values/values';
+import { timestamp } from '#core/values/timestamp';
+
+const icebergColumn = (field: IcebergField) => readColumn(field, true);
 
 test('projects Iceberg scalar columns, including unknown and spatial types', () => {
   assert.equal(

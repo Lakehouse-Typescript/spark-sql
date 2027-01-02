@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bindBinary } from '../../../src/expression/expression-binary.ts';
-import { compileExpression } from '../../../src/expression/expression.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { SqlRow, SqlType, SqlValue } from '../../../src/values/values.ts';
-import { decimal } from '../../../src/values/values.ts';
+import { bindBinary } from '#core/expression/expression-binary';
+import { compileExpression } from '#core/expression/expression';
+import type { Expr } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { SqlRow, SqlType, SqlValue } from '#core/values/values';
+import { decimal } from '#core/values/values';
 import {
   interval,
   makeCalendarInterval,
-} from '../../../src/values/interval.ts';
+} from '#core/values/interval';
 
 function expression(sql: string): Expr {
   const statement = parseSql(`SELECT ${sql}`);

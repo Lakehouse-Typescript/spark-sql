@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import type { IcebergColumnBatch } from '../../src/table-source/source.ts';
+import type { IcebergColumnBatch } from '#core/table-source/source';
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return (

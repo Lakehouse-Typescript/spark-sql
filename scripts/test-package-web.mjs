@@ -42,6 +42,7 @@ async function buildConsumer(consumer, source = fixture, conditions = []) {
       path === 'query.mjs' ||
       path.startsWith('node_modules/spark-sql/dist/') ||
       path.startsWith('node_modules/spark-typescript/dist/execution/') ||
+      path.startsWith('node_modules/spark-typescript/dist/sql-core/') ||
       path.startsWith('node_modules/@noble/hashes/')
     ));
   } else {

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { concatCall, scalarCall } from '../../../src/expression/scalar.ts';
+import { concatCall, scalarCall } from '#core/expression/scalar';
 import {
   bindTryCast,
   cast,
   castType,
   validateCastTarget,
-} from '../../../src/expression/expression-cast.ts';
+} from '#core/expression/expression-cast';
 import {
   fromJsonValue,
   getJsonObject,
@@ -15,19 +15,19 @@ import {
   parseJsonType,
   stringifyJsonDocument,
   toJson,
-} from '../../../src/expression/json-support.ts';
-import type { ParsedJsonSchema } from '../../../src/expression/json-support.ts';
+} from '#core/expression/json-support';
+import type { ParsedJsonSchema } from '#core/expression/json-support';
 import {
   jsonFunctionFieldType,
   jsonFunctionType,
-} from '../../../src/expression/json-scalar.ts';
-import type { ScalarCall } from '../../../src/expression/scalar-signature.ts';
+} from '#core/expression/json-scalar';
+import type { ScalarCall } from '#core/expression/scalar-signature';
 import type {
   SqlType,
   SqlValue,
   SqlVariant,
-} from '../../../src/values/values.ts';
-import type { IcebergFieldType } from '../../../src/table-source/source.ts';
+} from '#core/values/values';
+import type { IcebergFieldType } from '#core/table-source/source';
 import {
   binary,
   date,
@@ -35,21 +35,21 @@ import {
   isList,
   isStruct,
   time,
-} from '../../../src/values/values.ts';
+} from '#core/values/values';
 import {
   interval,
   makeCalendarInterval,
-} from '../../../src/values/interval.ts';
-import { orderedStruct } from '../../../src/values/struct-order.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
-import { parseJsonObjectPath } from '../../../src/values/variant-path.ts';
+} from '#core/values/interval';
+import { orderedStruct } from '#core/values/struct-order';
+import { timestamp } from '#core/values/timestamp';
+import { parseJsonObjectPath } from '#core/values/variant-path';
 import {
   compileExpression,
-} from '../../../src/expression/expression.ts';
-import type { ExpressionContext } from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
+import type { ExpressionContext } from '#core/expression/expression';
 import { inferDecimalType } from
-  '../../../src/expression/expression-decimal-types.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+  '#core/expression/expression-decimal-types';
+import { parseSql } from '#core/parser/parse';
 import {
   decodeVariantValue,
   encodeJsonVariant,
@@ -57,7 +57,7 @@ import {
   parseJsonDocument,
   parseJsonPath,
   variantAtPath,
-} from '../../../src/values/variant.ts';
+} from '#core/values/variant';
 
 test('preserves array nulls and skips named nulls in JSON paths', () => {
   const json = '{"items":[null,{"v":null},{"v":1},{"v":2}]}';
@@ -84,7 +84,7 @@ function call(
   literalArguments?: readonly (string | undefined)[],
 ): ScalarCall {
   const result = scalarCall(
-    name, types, undefined, undefined, literalArguments,
+    name, types, undefined, undefined, literalArguments, { spark: true },
   );
   if (!result) {
     throw new Error(`No scalar implementation for ${name}`);

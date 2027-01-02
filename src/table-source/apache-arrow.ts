@@ -1,4 +1,4 @@
-import { invalidArgument } from '../shared/errors.ts';
+import { invalidArgument } from 'spark-typescript/sql-core';
 import type { ArrowSourceInput } from './arrow-source.ts';
 
 type Vector = NonNullable<ReturnType<ArrowSourceInput['getChildAt']>>;

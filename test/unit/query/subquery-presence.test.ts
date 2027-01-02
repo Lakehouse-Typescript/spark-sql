@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type {
   Evaluate, ExpressionContext, SubqueryExpression,
-} from '../../../src/expression/expression.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
+} from '#core/expression/expression';
+import type { Expr } from '#core/parser/ast';
 import {
   hasSubqueryExpression,
-} from '../../../src/query/subquery/subquery-evaluate.ts';
+} from '#core/query/subquery/subquery-evaluate';
 
 test('tracks subqueries as planning adds and computes expressions', () => {
   const left: Expr = { type: 'boolean', value: true };

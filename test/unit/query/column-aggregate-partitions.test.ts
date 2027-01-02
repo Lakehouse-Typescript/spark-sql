@@ -1,24 +1,24 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { ColumnBatch } from '../../../src/table-source/source.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { ColumnBatch } from '#core/table-source/source';
+import type { SqlRow, SqlValue } from '#core/values/values';
 import {
   groupColumnBatches,
-} from '../../../src/query/aggregate/column-groups.ts';
+} from '#core/query/aggregate/column-groups';
 import type {
   ColumnGroup,
-} from '../../../src/query/aggregate/column-groups.ts';
+} from '#core/query/aggregate/column-groups';
 import {
   prepareGroupedCounts,
   prepareOrderedGroups,
-} from '../../../src/query/aggregate/column-aggregate-partitions.ts';
+} from '#core/query/aggregate/column-aggregate-partitions';
 import type {
   GroupedRowCounts,
-} from '../../../src/query/aggregate/column-aggregate-partitions.ts';
+} from '#core/query/aggregate/column-aggregate-partitions';
 import {
   maxOrderedGroupsForPartitionResult,
-} from '../../../src/query/aggregate/aggregate-policy.ts';
+} from '#core/query/aggregate/aggregate-policy';
 
 function group(example: SqlRow): ColumnGroup {
   return {

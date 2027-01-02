@@ -14,6 +14,12 @@ Please check the result for correctness and fit with the project.
 
 ## Development
 
+The embedded SQL parser, planner, and executor live in
+[`spark-typescript/sql-core`](https://github.com/Lakehouse-Typescript/spark-typescript/tree/main/src/sql-core).
+This package owns its public API and compatibility tests. To check a local
+engine build, set `SPARK_TARBALL` to the absolute path of its npm tarball
+when running `npm run test:package`.
+
 Use Node.js 22.15 or later and npm. From the repository root, install the
 dependencies and run the checks:
 

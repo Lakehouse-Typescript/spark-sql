@@ -1,9 +1,7 @@
-export { SqlLimitError } from './error-definitions.ts';
 export {
-  SqlError,
-  SqlSyntaxError,
-  getSqlErrorCode,
-} from './error-definitions.ts';
-export type { SqlErrorCode } from './error-definitions.ts';
-export { isSqlError, isSqlLimitError } from './error-definitions.ts';
-export type { SqlLimitName, SqlLimitUnit } from './error-definitions.ts';
+  SqlError, SqlLimitError, SqlSyntaxError, getSqlErrorCode, isSqlError,
+  isSqlLimitError,
+} from 'spark-typescript/sql-core/errors';
+export type {
+  SqlErrorCode, SqlLimitName, SqlLimitUnit,
+} from 'spark-typescript/sql-core/errors';

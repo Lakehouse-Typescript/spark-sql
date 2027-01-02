@@ -1,5 +1,5 @@
-import { toJson } from '../expression/json-support.ts';
-import type { SqlRow } from './values-core.ts';
+import { toJson } from 'spark-typescript/sql-core/adapters';
+import type { SqlRow } from 'spark-typescript/sql-core';
 
 /** Serializes rows as JSON arrays using SQL TO_JSON value semantics. */
 export function stringifySqlRows(rows: readonly SqlRow[]): string {

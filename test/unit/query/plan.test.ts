@@ -7,12 +7,12 @@ import type {
   ScanRequest,
   TableProvider,
   TableProviderWithCapabilities,
-} from '../../../src/table-source/source.ts';
-import type { Relation, RowBatch } from '../../../src/query-plan/plan.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { executionSignal } from '../../../src/runtime/working-memory.ts';
-import { analyzePlan } from '../../../src/runtime/profile.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/table-source/source';
+import type { Relation, RowBatch } from '#core/query-plan/plan';
+import { resolveLimits } from '#core/runtime/limits';
+import { executionSignal } from '#core/runtime/working-memory';
+import { analyzePlan } from '#core/runtime/profile';
+import type { SqlRow } from '#core/values/values';
 import {
   filterBatch,
   flattenBatches,
@@ -21,7 +21,7 @@ import {
   lowerScan,
   materializeColumnBatches,
   transformBatches,
-} from '../../../src/query-plan/plan.ts';
+} from '#core/query-plan/plan';
 
 async function* batches<Input>(
   ...values: RowBatch<Input>[]

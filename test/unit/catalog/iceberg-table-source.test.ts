@@ -7,17 +7,17 @@ import type {
   IcebergScanTable,
   ScanRequest,
   ScanTelemetry,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import {
   icebergSource,
   icebergSourceFields,
   partitionColumnSource,
-} from '../../../src/iceberg/scan/table-source.ts';
+} from '#core/iceberg/scan/table-source';
 import { metadataScanTable } from
-  '../../../src/iceberg/scan/metadata-table-source.ts';
+  '#core/iceberg/scan/metadata-table-source';
 import { loadPartitionProgram } from '../../helpers/fixture-values.ts';
-import { decimal } from '../../../src/values/values.ts';
-import { timestamp } from '../../../src/values/timestamp.ts';
+import { decimal } from '#core/values/values';
+import { timestamp } from '#core/values/timestamp';
 
 test('resolves schema fields', () => {
   const fields: readonly IcebergField[] = [{ name: 'id', type: 'int' }];

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSql } from '../../../src/parser/parse.ts';
-import { selectRelation } from '../../../src/query/select/select.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import type { ColumnBatch } from '../../../src/table-source/source.ts';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
+import { parseSql } from '#core/parser/parse';
+import { selectRelation } from '#core/query/select/select';
+import { resolveLimits } from '#core/runtime/limits';
+import type { Relation } from '#core/query-plan/plan';
+import type { ColumnBatch } from '#core/table-source/source';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { SqlRow, SqlValue } from '#core/values/values';
 
 function statement(sql: string) {
   const parsed = parseSql(sql);

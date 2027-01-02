@@ -4,41 +4,41 @@ import type {
   ExpressionContext,
   ScopeColumn,
   SubqueryExpression,
-} from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
 import type {
   Expr,
   ExprCall,
   SelectFromStatement,
-} from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+} from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import {
   aggregateExecutor,
   leftJoinCountSlots,
-} from '../../../src/query/select/select-aggregate.ts';
-import { selectRelation } from '../../../src/query/select/select.ts';
+} from '#core/query/select/select-aggregate';
+import { selectRelation } from '#core/query/select/select';
 import {
   prepareColumnAggregation,
-} from '../../../src/query/aggregate/column-aggregate.ts';
+} from '#core/query/aggregate/column-aggregate';
 import {
   puffinDistinctAggregateRow,
-} from '../../../src/query/select/select-runtime-distinct.ts';
+} from '#core/query/select/select-runtime-distinct';
 import {
   prepareSelect,
   selectStages,
-} from '../../../src/query/select/select-planner.ts';
+} from '#core/query/select/select-planner';
 import type {
   CountedRow,
   FactorizedAggregateGroup,
   Relation,
   RowBatch,
-} from '../../../src/query-plan/plan.ts';
+} from '#core/query-plan/plan';
 import type {
   ColumnBatch, ColumnVector,
-} from '../../../src/table-source/source.ts';
-import { executionSignal } from '../../../src/runtime/working-memory.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { decimal } from '../../../src/values/values.ts';
+} from '#core/table-source/source';
+import { executionSignal } from '#core/runtime/working-memory';
+import { resolveLimits } from '#core/runtime/limits';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { decimal } from '#core/values/values';
 import { loadPartitionProgram } from '../../helpers/fixture-values.ts';
 
 function statement(sql: string): SelectFromStatement {

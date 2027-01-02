@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { memorySource, SqlSession } from '../../../src/index.ts';
-import type { SqlList, SqlMap } from '../../../src/values/values.ts';
+import type { SqlList, SqlMap } from '#core/values/values';
 
 const items: SqlList = { kind: 'list', elements: [3, 4] };
 const attributes: SqlMap = {

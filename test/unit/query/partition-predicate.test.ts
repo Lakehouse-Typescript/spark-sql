@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { Column } from '../../../src/index.ts';
+import type { Column, ScanRequest } from '../../../src/index.ts';
 import type { PartitionAggregation } from 'spark-typescript/execution';
 import { SqlSession, memorySource } from '../../../src/index.ts';
-import type { ScanRequest } from '../../../src/table-source/source.ts';
 
 test('binds aggregate filters for partition execution', async () => {
   const columns: Column[] = [

@@ -23,22 +23,22 @@ import type {
   TableProvider,
   TableProviderWithCapabilities,
 } from '../../../src/index.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
-import { mutationRequest } from '../../../src/session/mutation.ts';
-import { requireValue } from '../../../src/shared/require-value.ts';
+import { parseSql } from '#core/parser/parse';
+import { mutationRequest } from '#core/session/mutation';
+import { requireValue } from '#core/shared/require-value';
 import {
   rename,
   reuse,
   valuesRelation,
-} from '../../../src/session/session-relations.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
+} from '#core/session/session-relations';
+import type { Relation } from '#core/query-plan/plan';
 import type {
   IcebergColumnBatch,
   IcebergScanOptions,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 import type {
   IcebergRow,
-} from '../../../src/iceberg/write/writable-table-source.ts';
+} from '#core/iceberg/write/writable-table-source';
 
 test('relabels and reuses relations while retaining VALUES type metadata', async () => {
   const parseValues = (sql: string) => {

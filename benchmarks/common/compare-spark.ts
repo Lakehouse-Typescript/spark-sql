@@ -9,7 +9,7 @@ import {
   SqlSession,
 } from '../../src/index.ts';
 import type { IcebergColumn, SqlValue } from '../../src/index.ts';
-import { parseSql } from '../../src/parser/parse.ts';
+import { parseSql } from '#core/parser/parse';
 import {
   isList,
   isRecord,

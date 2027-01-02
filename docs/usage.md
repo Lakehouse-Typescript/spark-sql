@@ -264,12 +264,13 @@ Apache Spark.
 [benchmark-guide]:
 https://github.com/Lakehouse-Typescript/spark-sql/blob/main/docs/benchmarks.md
 
-- `src/parser/` parses SQL statements and expressions.
-- `src/query/` plans and executes filters, joins, aggregates, windows, and
-  subqueries.
-- `src/session/` manages registered tables and query sessions.
+The [shared engine](https://github.com/Lakehouse-Typescript/spark-typescript/tree/main/src/sql-core)
+parses queries, plans joins and aggregates, and runs table scans. Installing
+`spark-sql` brings in the engine automatically.
+
+- `src/session/` selects Spark SQL behavior and runs Substrait plans.
 - `src/spark-connect.ts` and `src/spark-thrift.ts` provide remote clients.
-- `src/iceberg/` contains the optional Iceberg table and catalog adapters.
+- `src/iceberg.ts` exports the Iceberg table and catalog adapters.
 - `test/` contains unit, package, workflow, and interoperability checks.
 
 ### Keep streamed column names distinct

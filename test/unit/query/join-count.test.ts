@@ -1,20 +1,20 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
-import type { Expr } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+import type { ScopeColumn } from '#core/expression/expression';
+import type { Expr } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import {
   countLeftJoin,
-} from '../../../src/query/join/join-count.ts';
+} from '#core/query/join/join-count';
 import type {
   CountedRow,
   Relation,
   RowBatch,
-} from '../../../src/query-plan/plan.ts';
-import type { ColumnBatch } from '../../../src/table-source/source.ts';
-import type { SqlRow, SqlValue } from '../../../src/values/values.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { executionSignal } from '../../../src/runtime/working-memory.ts';
+} from '#core/query-plan/plan';
+import type { ColumnBatch } from '#core/table-source/source';
+import type { SqlRow, SqlValue } from '#core/values/values';
+import { resolveLimits } from '#core/runtime/limits';
+import { executionSignal } from '#core/runtime/working-memory';
 
 function expression(sql: string): Expr {
   const parsed = parseSql(`SELECT ${sql}`);

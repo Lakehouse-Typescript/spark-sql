@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { sliceCodePoints } from '../../../src/expression/string-code-points.ts';
+import { sliceCodePoints } from '#core/expression/string-code-points';
 
 test('slices by Unicode code points for ordinary and surrogate strings', () => {
   const inputs = ['', 'abc', 'é漢字', 'a😀b𝄞c', 'a\uD800b', '\uDC00x'];

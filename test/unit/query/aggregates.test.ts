@@ -17,44 +17,44 @@ import type {
 import type {
   ExpressionContext,
   ScopeColumn,
-} from '../../../src/expression/expression.ts';
+} from '#core/expression/expression';
 import {
   factorizedAggregateGroups,
   factorizedAggregateRows,
-} from '../../../src/query/join/join-factorized-aggregate.ts';
+} from '#core/query/join/join-factorized-aggregate';
 import type {
   JoinExecutionPlan,
-} from '../../../src/query/join/join-execution.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import type { SqlRow } from '../../../src/values/values.ts';
+} from '#core/query/join/join-execution';
+import type { Relation } from '#core/query-plan/plan';
+import type { SqlRow } from '#core/values/values';
 import type {
   IcebergScanOptions, ScanTelemetry,
-} from '../../../src/table-source/source.ts';
-import { requireValue } from '../../../src/shared/require-value.ts';
+} from '#core/table-source/source';
+import { requireValue } from '#core/shared/require-value';
 import {
   statisticsKernel,
-} from '../../../src/query/aggregate/aggregate-statistics.ts';
+} from '#core/query/aggregate/aggregate-statistics';
 import {
   aggregateKernel,
-} from '../../../src/query/aggregate/aggregate-kernels.ts';
+} from '#core/query/aggregate/aggregate-kernels';
 import {
   specification,
-} from '../../../src/query/aggregate/aggregate-specification.ts';
+} from '#core/query/aggregate/aggregate-specification';
 import {
   prepareAggregateSpecifications,
-} from '../../../src/query/aggregate/aggregate-prepare.ts';
+} from '#core/query/aggregate/aggregate-prepare';
 import {
   approximateDistinctKernel,
-} from '../../../src/query/aggregate/approximate-distinct.ts';
-import type { ExprCall } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+} from '#core/query/aggregate/approximate-distinct';
+import type { ExprCall } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import { loadPartitionProgram } from '../../helpers/fixture-values.ts';
-import { interval } from '../../../src/values/interval.ts';
+import { interval } from '#core/values/interval';
 import {
   executionSignal,
   workingMemory,
-} from '../../../src/runtime/working-memory.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
+} from '#core/runtime/working-memory';
+import { resolveLimits } from '#core/runtime/limits';
 
 const list = (...elements: SqlValue[]) => ({ kind: 'list', elements });
 

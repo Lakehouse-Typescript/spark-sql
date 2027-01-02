@@ -1,8 +1,8 @@
-import { identifierKey } from '../parser/identifiers.ts';
-import { invalidArgument, SqlError } from '../shared/errors.ts';
+import { identifierKey } from 'spark-typescript/sql-core/adapters';
+import { invalidArgument, SqlError } from 'spark-typescript/sql-core';
 import { arrowBinding, type ArrowBinding } from './apache-arrow.ts';
 import { arrowScalar } from './arrow-scalar.ts';
-import type { TableProviderWithCapabilities } from './source.ts';
+import type { TableProviderWithCapabilities } from 'spark-typescript/sql-core';
 
 /** Table and record batch subset for arrow-typescript and Apache Arrow JS. */
 export interface ArrowSourceInput {

@@ -3,20 +3,20 @@ import { test } from 'node:test';
 import {
   catalogError,
   icebergLocalCatalog,
-} from '../../../src/iceberg/catalog/catalog.ts';
+} from '#core/iceberg/catalog/catalog';
 import type {
   CatalogView,
   IcebergLocalCatalog,
   SqlTableIdentifier,
   SqlViewDefinition,
-} from '../../../src/iceberg/catalog/catalog.ts';
+} from '#core/iceberg/catalog/catalog';
 import type {
   SqlTableDefinition,
-} from '../../../src/iceberg/catalog/catalog-definition.ts';
+} from '#core/iceberg/catalog/catalog-definition';
 import {
   createOrReplaceTableAs,
   tableAs,
-} from '../../../src/iceberg/catalog/catalog-rest-create-table.ts';
+} from '#core/iceberg/catalog/catalog-rest-create-table';
 
 const identifier: SqlTableIdentifier = { namespace: ['lake'], name: 'events' };
 const definition: SqlTableDefinition = {

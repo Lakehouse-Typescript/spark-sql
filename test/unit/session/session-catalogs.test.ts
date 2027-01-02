@@ -6,29 +6,29 @@ import type {
   CatalogView,
   SqlCatalog,
   SqlViewDefinition,
-} from '../../../src/iceberg/catalog/catalog.ts';
+} from '#core/iceberg/catalog/catalog';
 import type {
   IcebergMutationTable,
-} from '../../../src/iceberg/write/row-mutations.ts';
+} from '#core/iceberg/write/row-mutations';
 import type {
   IcebergRow,
-} from '../../../src/iceberg/write/writable-table-source.ts';
+} from '#core/iceberg/write/writable-table-source';
 import {
   loadCatalogProvider,
-} from '../../../src/session/session-catalog-views.ts';
-import { resolveTables } from '../../../src/session/session-catalogs.ts';
+} from '#core/session/session-catalog-views';
+import { resolveTables } from '#core/session/session-catalogs';
 import {
   statementTables,
-} from '../../../src/session/session-catalog-branches.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+} from '#core/session/session-catalog-branches';
+import { resolveLimits } from '#core/runtime/limits';
+import { parseSql } from '#core/parser/parse';
 import {
   registeredTableKey,
   tableKey,
-} from '../../../src/session/table-references.ts';
+} from '#core/session/table-references';
 import type {
   TableProviderWithCapabilities,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 
 function catalog(overrides: Partial<SqlCatalog> = {}): SqlCatalog {
   return {

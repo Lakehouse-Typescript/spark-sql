@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { parseSql } from '../../../src/parser/parse.ts';
-import type { MutationStatement,Expr } from '../../../src/parser/ast.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import { mutationRequest } from '../../../src/session/mutation.ts';
-import type { ScopeColumn } from '../../../src/expression/expression.ts';
+import { parseSql } from '#core/parser/parse';
+import type { MutationStatement,Expr } from '#core/parser/ast';
+import type { Relation } from '#core/query-plan/plan';
+import { mutationRequest } from '#core/session/mutation';
+import type { ScopeColumn } from '#core/expression/expression';
 import type {
   SubqueryExpression,
-} from '../../../src/expression/expression-context.ts';
-import type { TableProvider } from '../../../src/table-source/source.ts';
+} from '#core/expression/expression-context';
+import type { TableProvider } from '#core/table-source/source';
 
 const targetColumns: readonly ScopeColumn[] = [
   { name: 'id', type: 'integer', nullable: false },
@@ -21,7 +21,7 @@ const provider: TableProvider = {
 };
 
 function mutation(sql: string): MutationStatement {
-  const statement = parseSql(sql);
+  const statement = parseSql(sql, { engine: 'spark' });
   if (
     statement.type !== 'delete' &&
     statement.type !== 'update' &&

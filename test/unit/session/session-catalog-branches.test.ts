@@ -1,23 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { memorySource } from '../../../src/index.ts';
-import type { QName, Statement } from '../../../src/parser/ast.ts';
-import { parseSql } from '../../../src/parser/parse.ts';
+import type { QName, Statement } from '#core/parser/ast';
+import { parseSql } from '#core/parser/parse';
 import {
   isWriteTarget,
   rebaseName,
   resolveRegisteredBranchFallbacks,
   setBranchQualifier,
   statementTables,
-} from '../../../src/session/session-catalog-branches.ts';
+} from '#core/session/session-catalog-branches';
 import {
   forEachTableReference,
   registeredTableKey,
   tableKey,
-} from '../../../src/session/table-references.ts';
+} from '#core/session/table-references';
 import type {
   TableProviderWithCapabilities,
-} from '../../../src/table-source/source.ts';
+} from '#core/table-source/source';
 
 function branchReference(sql: string): { statement: Statement; name: QName } {
   const statement = parseSql(sql);

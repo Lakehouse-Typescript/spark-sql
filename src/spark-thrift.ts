@@ -1,4 +1,4 @@
-import { SqlError } from './shared/errors.ts';
+import { SqlError } from 'spark-typescript/sql-core';
 import type { HiveClient, HiveUtils, auth } from 'hive-driver';
 
 export type SparkThriftSession =

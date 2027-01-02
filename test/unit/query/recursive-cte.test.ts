@@ -2,10 +2,10 @@ import type { Column, IcebergColumn } from '../../../src/index.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { SqlSession, decimal, memorySource } from '../../../src/index.ts';
-import type { Relation } from '../../../src/query-plan/plan.ts';
-import { resolveLimits } from '../../../src/runtime/limits.ts';
-import { recursiveRelation } from '../../../src/session/recursive-cte.ts';
-import type { IcebergNestedType } from '../../../src/table-source/source.ts';
+import type { Relation } from '#core/query-plan/plan';
+import { resolveLimits } from '#core/runtime/limits';
+import { recursiveRelation } from '#core/session/recursive-cte';
+import type { IcebergNestedType } from '#core/table-source/source';
 
 const countUp =
   'WITH RECURSIVE walk(n) AS (SELECT 1 UNION ALL SELECT n + ' +
